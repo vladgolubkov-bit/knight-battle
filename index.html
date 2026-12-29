@@ -1,0 +1,4185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knight Battle</title>
+<meta name="claude:search" content="Knight Battle, a playable two-player, turn-based duel between a red knight at sunset and a blue knight at moonrise. Players tap to stop a spinning sword or shield on a dial: hit, crit or miss, then block, deflect or be struck. Play together on one screen, or play online with saved turns and pick an unfinished match back up later. An animated cartoon fighting game with timing-based attacks, health bars and hanging swords.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>
+// Added by script, so that a slow font never holds up the game
+{ const l = document.createElement('link'); l.id = 'fonts'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600..800&family=Grenze:wght@500;600;700&display=swap';
+  l.onload = () => (l.dataset.ready = 1); document.head.append(l); }
+</script>
+<style>
+/* One look in both themes: it is always dusk here. */
+:root{color-scheme:dark;--ink:#10131c;--gold:#f5c851;--gold-low:#c48d2d;--steel:#eef1f7;--steel-low:#aab4c6;
+  --display:"Grenze Gotisch",Palatino,"Palatino Linotype",Georgia,serif;--text:"Grenze",Palatino,"Palatino Linotype",Georgia,serif;
+  --edge:0 2px 0 var(--ink),0 -2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),1.5px 1.5px 0 var(--ink),-1.5px 1.5px 0 var(--ink),1.5px -1.5px 0 var(--ink),-1.5px -1.5px 0 var(--ink)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;color:#fff;background:linear-gradient(97deg,#8a1427 50%,#12225c 50%);font:500 19px/1.32 var(--text);
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.02;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+.off{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.btn{font:700 25px/1 var(--display);color:var(--ink);background:var(--steel);border:3px solid var(--ink);border-radius:12px;padding:11px 20px 16px;min-height:54px;min-width:236px;
+  box-shadow:inset 0 -6px 0 var(--steel-low),0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+.btn:active{transform:translateY(4px);box-shadow:inset 0 -6px 0 var(--steel-low),0 0 0 var(--ink)}
+.btn.gold{background:var(--gold);box-shadow:inset 0 -6px 0 var(--gold-low),0 4px 0 var(--ink)}
+.btn.red{background:#d6303b;color:#fff;box-shadow:inset 0 -6px 0 #9a1a2a,0 4px 0 var(--ink)}
+.btn.blue{background:#2d62d6;color:#fff;box-shadow:inset 0 -6px 0 #1a3b91,0 4px 0 var(--ink)}
+.btn.gold:active,.btn.red:active,.btn.blue:active{box-shadow:none}
+.btn.plain{background:none;border-color:transparent;box-shadow:none;color:inherit;font-size:21px;min-height:44px;padding:8px 14px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+#game{position:fixed;inset:0;overflow:hidden;overflow:clip}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="game">
+
+<style>
+#arena,#arena canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#arena{transform-origin:0 0;will-change:transform}
+#title{position:absolute;inset:0 0 auto;padding:clamp(8px,3.4vh,30px) 16px 0;text-align:center;transition:opacity .25s,transform .25s;pointer-events:none}
+.wide #title{padding-top:clamp(8px,3.4vh,34px)}
+#title h1{font-size:var(--h1,60px);white-space:nowrap;text-shadow:0 4px 0 var(--ink),0 -2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink)}
+#title p{font-weight:600;text-shadow:var(--edge);margin-top:2px}
+html[data-screen=duel] #title{opacity:0;transform:translateY(-24px)}
+</style>
+<div id="arena" aria-hidden="true"><canvas id="field"></canvas><canvas id="scene"></canvas></div>
+<header id="title"><h1>Knight Battle</h1><p>A turn-based duel for two knights</p></header>
+
+<style>
+#hud{position:absolute;inset:0 0 auto;padding:9px 12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:62px;max-width:1180px;margin:auto;transition:opacity .25s,transform .25s;pointer-events:none}
+html:not([data-screen=duel]) #hud{opacity:0;transform:translateY(-24px)}
+#hud section{display:grid;grid-template:"n h" auto "b b" auto/minmax(0,1fr) auto;align-items:baseline;column-gap:8px;text-shadow:var(--edge)}
+#hud b{grid-area:n;font:700 19px/1.2 var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 3px}
+#hud output{grid-area:h;font:700 27px/1 var(--display);font-variant-numeric:tabular-nums;padding-right:4px}
+#blue{grid-template:"h n" auto "b b" auto/auto minmax(0,1fr)!important}
+#blue b{text-align:right}
+#hud .bar{grid-area:b;height:20px;margin-top:3px;border:3px solid var(--ink);border-radius:3px;background:#34182a;overflow:hidden;position:relative;transform:skewX(-18deg);box-shadow:0 3px 0 rgba(16,19,28,.5)}
+#blue .bar{transform:skewX(18deg)}
+/* Each bar drains toward the middle, one notch for every 50 */
+#hud i{position:absolute;inset:0;transform:scaleX(var(--life,1));transform-origin:100% 50%}
+#blue i{transform-origin:0 50%}
+#hud .lost{background:#ff6a5c;transition:transform .55s .28s cubic-bezier(.4,0,.2,1)}
+#hud .life{background:linear-gradient(#fff0b8 45%,#f5b93d 45%);transition:transform .09s}
+#blue .life{background:linear-gradient(#fff 45%,#a9c8ff 45%)}
+#hud .low .life{background:linear-gradient(#ffb3a6 45%,#ee5a52 45%)}
+#hud.still i{transition:none}
+#hud .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 1px),rgba(16,19,28,.42) calc(5% - 1px) 5%)}
+#hud section:not(.turn) b,#hud section:not(.turn) output{opacity:.78}
+#hud .turn .bar{box-shadow:0 0 0 3px var(--gold),0 6px 0 rgba(16,19,28,.5)}
+#hud .hit{animation:knock .32s}
+@keyframes knock{0%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}100%{transform:none}}
+#menu-btn{position:absolute;top:9px;left:50%;margin-left:-24px;width:48px;height:52px;padding:0;border:0;background:none;cursor:pointer}
+html:not([data-screen=duel]) #menu-btn{display:none}
+#menu-btn svg{display:block;width:100%;height:100%}
+</style>
+<div id="hud">
+  <section id="red" aria-label="Red knight’s health"><b>Red</b><output>1,000</output><div class="bar"><i class="lost"></i><i class="life"></i></div></section>
+  <section id="blue" aria-label="Blue knight’s health"><b>Blue</b><output>1,000</output><div class="bar"><i class="lost"></i><i class="life"></i></div></section>
+</div>
+<button id="menu-btn" type="button" aria-label="Menu"><svg viewBox="0 0 48 52" aria-hidden="true"><path d="M5 7q19-6 38 0v19q0 14-19 22Q5 40 5 26z" fill="#f4f6fa" stroke="#10131c" stroke-width="3" stroke-linejoin="round"/><path d="M24 4.500q10 0 19 2.500v19q0 14-19 22z" fill="#aab4c6"/><path d="M14 17h20M14 24h20M14 31h20" stroke="#10131c" stroke-width="3.500" stroke-linecap="round"/><path d="M5 7q19-6 38 0v19q0 14-19 22Q5 40 5 26z" fill="none" stroke="#10131c" stroke-width="3" stroke-linejoin="round"/></svg></button>
+
+<style>
+#dial{position:absolute;left:var(--dx,50%);top:var(--dy,70%);transform:translate(-50%,-50%) scale(.72);opacity:0;border:0;padding:0;background:none;border-radius:50%;cursor:pointer;transition:opacity .16s,transform .3s cubic-bezier(.3,1.5,.5,1)}
+#dial.show{opacity:1;transform:translate(-50%,-50%)}
+#dial canvas{display:block}
+#dial:focus-visible{outline:none}
+#dial:focus-visible canvas{border-radius:50%;box-shadow:inset 0 0 0 4px #fff}
+#status,#prompt{position:absolute;left:0;right:0;text-align:center;font-weight:700;font-size:21px;line-height:1.15;text-shadow:var(--edge);padding:0 14px;pointer-events:none}
+#status{top:calc(var(--dy,70%) - var(--dr,150px) - 40px)}
+#prompt{top:calc(var(--dy,70%) + var(--dr,150px) + 13px)}
+.wide #status{top:calc(var(--dy) - var(--dr) - 38px)}
+#word{position:absolute;width:max-content;left:var(--dx,50%);top:var(--dy,70%);transform:translate(-50%,-50%);opacity:0;pointer-events:none;color:var(--ink);text-align:center;filter:drop-shadow(0 5px 0 rgba(16,10,28,.45))}
+#word div{background:var(--ink);padding:4px 5px;clip-path:polygon(0 0,100% 0,calc(100% - 20px) 50%,100% 100%,0 100%,20px 50%)}
+#word p{background:var(--c,#fff);padding:.16em .82em .23em;font-size:max(34px,calc(var(--dr,156px)*.36));clip-path:polygon(0 0,100% 0,calc(100% - 20px) 50%,100% 100%,0 100%,20px 50%);display:grid;white-space:nowrap}
+#word b{font:800 1em/.95 var(--display)}
+#word span{font-weight:700;font-size:max(15px,.36em);line-height:1.1}
+#word.show{animation:word .82s both}
+#word.big{animation:word-big 1s both}
+@keyframes word{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-7deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(-3deg)}26%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-62%) scale(.96) rotate(-3deg)}}
+@keyframes word-big{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-9deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.38) rotate(-4deg)}26%,82%{opacity:1;transform:translate(-50%,-50%) scale(1.18) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-62%) scale(1.1) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){#word.show{animation:none!important;opacity:1}}
+#skip{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;min-width:0;text-shadow:var(--edge)}
+</style>
+<p id="status"></p>
+<button id="dial" type="button" aria-label="Stop the sword" inert><canvas id="face"></canvas></button>
+<p id="prompt"></p>
+<div id="word" aria-hidden="true"><div><p><b></b><span></span></p></div></div>
+<button id="skip" class="btn plain" type="button" hidden>Skip to now</button>
+
+<style>
+#lower{position:absolute;left:0;right:0;top:calc(var(--ground,55%) + 6px);bottom:0;display:grid;place-items:center;align-items:safe center;padding:6px 16px 12px;pointer-events:none}
+.wide #lower{top:74px}
+.wide[data-screen=title] #lower{top:clamp(96px,24vh,210px)}
+#card{position:relative;isolation:isolate;display:grid;justify-items:center;gap:13px;width:min(100%,380px);text-align:center;opacity:0;transform:scale(.94);transition:opacity .16s,transform .22s;pointer-events:none}
+#card.show{opacity:1;transform:none;pointer-events:auto}
+#card::before{content:"";position:absolute;inset:-16% -20%;z-index:-1;background:radial-gradient(closest-side,rgba(26,8,30,.74) 50%,rgba(26,8,30,0))}
+#card h2{font-size:42px;overflow-wrap:anywhere}
+#card h2.huge{font-size:clamp(50px,14vw,66px)}
+#card p{font-weight:600;font-size:20px}
+#card .small{font-size:18px}
+#card .links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px}
+#card .links .btn{min-width:0}
+#card .row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;width:100%;max-width:330px}
+#card .row .btn{min-width:0;padding-inline:8px}
+#card input{font:600 21px/1.2 var(--text);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:12px;padding:10px 14px;width:100%;max-width:330px;height:52px;text-align:center;user-select:text;-webkit-user-select:text}
+#card input::placeholder{color:#5b6377}
+claude-share:not([hidden]),claude-comment:not([hidden]){display:block}
+#note{position:absolute;left:50%;bottom:14px;transform:translate(-50%,20px);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;font-weight:600;font-size:18px;padding:10px 16px 12px;border-radius:10px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:3;text-align:center}
+#note.show{opacity:1;transform:translate(-50%,0)}
+@media(max-height:480px){#card{gap:7px}#card h2{font-size:30px}#card p{font-size:17px}.btn{min-height:44px;font-size:21px;padding:6px 16px 11px}.wide[data-screen=title] #lower{top:58px}}
+@media(max-height:640px) and (max-width:639px){#card{gap:9px}#card h2{font-size:35px}#card p{font-size:18px}.btn{min-height:48px;font-size:22px;padding:8px 18px 13px}}
+</style>
+<div id="lower"><section id="card" aria-live="off"></section></div>
+<p id="note" role="status"></p>
+<p id="live" class="off" role="status"></p>
+</div>
+
+<style>
+dialog{color:var(--ink);background:linear-gradient(98deg,#f8fafd 50%,#e3e8f1 50%);border:4px solid var(--ink);border-radius:16px;padding:22px 20px 18px;width:min(calc(100% - 24px),720px);max-height:calc(100% - 24px);overflow:auto;box-shadow:0 8px 0 rgba(16,10,28,.55)}
+dialog::backdrop{background:rgba(20,8,26,.66)}
+dialog h2{font-size:42px;outline:none}
+dialog h3{font-size:30px}
+#menu{width:min(calc(100% - 40px),330px)}
+#menu-body{display:grid;gap:12px;justify-items:center;text-align:center}
+#menu-body .links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 2px;margin-block:-4px}
+#menu-body .links .btn{min-width:0;padding-inline:10px}
+#rules .how{display:grid;gap:8px 22px;margin-top:20px}
+#rules canvas{justify-self:center}
+#rules p{margin-top:4px}
+#rules dl{display:grid;gap:9px;margin:12px 0 10px}
+#rules dl div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start}
+#rules dt{font:700 21px/1.2 var(--display);text-align:center;border:2.500px solid var(--ink);border-radius:7px;padding:1px 0 4px}
+#rules dd{margin:0;padding-top:3px}
+#rules ol{margin:8px 0 0;padding-left:24px;display:grid;gap:5px}
+#rules .close{margin:18px auto 0;display:block}
+@media(min-width:600px){#rules .how{grid-template-columns:188px minmax(0,1fr)}#rules canvas{grid-row:span 1}}
+</style>
+<dialog id="menu" aria-label="Menu"><div id="menu-body"></div></dialog>
+<dialog id="rules" aria-labelledby="rules-h">
+  <h2 id="rules-h" tabindex="-1">How to play</h2>
+  <p>Each knight starts with 1,000 health. The first to reach 0 loses.</p>
+  <section class="how">
+    <canvas id="pic-attack" role="img" aria-label="Attack dial: mostly green, a narrow light green slice next to a small red one"></canvas>
+    <div>
+      <h3>Attack</h3>
+      <p>A sword spins around the dial. Tap to stop it.</p>
+      <dl>
+        <div><dt style="background:#46a857">Hit</dt><dd>50 damage, then spin again.</dd></div>
+        <div><dt style="background:#aef05f">Crit</dt><dd>75 damage, then spin again.</dd></div>
+        <div><dt style="background:#ee5a52">Miss</dt><dd>Your turn ends. Everything you landed is sent to the other knight.</dd></div>
+      </dl>
+      <p>The first spin is easy. After every hit or crit, the green shrinks and the red grows.</p>
+    </div>
+  </section>
+  <section class="how">
+    <canvas id="pic-defend" role="img" aria-label="Defend dial: mostly red, a green slice and a narrow light green one"></canvas>
+    <div>
+      <h3>Defend</h3>
+      <p>A shield spins instead, once for each strike sent to you.</p>
+      <dl>
+        <div><dt style="background:#46a857">Block</dt><dd>No damage.</dd></div>
+        <div><dt style="background:#aef05f">Deflect</dt><dd>The strike’s damage goes back to the attacker.</dd></div>
+        <div><dt style="background:#ee5a52">Struck</dt><dd>You take the damage: 50 from a hit, 75 from a crit.</dd></div>
+      </dl>
+      <p>These zones stay the same size, however many strikes are coming.</p>
+    </div>
+  </section>
+  <section class="how" style="display:block">
+    <h3>Your turn</h3>
+    <ol><li>Defend against every strike sent to you.</li><li>Attack until you miss.</li><li>What you landed is sent, and the other knight’s turn begins.</li></ol>
+    <p style="margin-top:10px">Quitting an online match counts as a win for the other player. Closing the page doesn’t: you can come back and continue. After 3 days without a spin, though, the other player may claim the win.</p>
+  </section>
+  <button class="btn gold close" type="button">Got it</button>
+</dialog>
+
+<script>
+// ===== rules.js =====
+/* Knight Battle: the rules, and nothing else. No drawing, no clicks, no network.
+
+   A whole duel is one string of letters, one per spin:
+     attack   h hit    c crit      m miss (ends the turn)
+     defend   b block  d deflect   s struck
+   The state of the duel is worked out by replaying that string. Where each spin
+   stopped is saved beside it (see net.js), so the other player sees the same near
+   miss, not just the same result. */
+
+(function (root) {
+  'use strict';
+
+  /* ---------- Numbers you may want to tune ---------- */
+
+  const HEALTH = 1000;
+  const DAMAGE = { h: 50, c: 75 };
+
+  // Attack dial, in degrees. Index = hits and crits already landed this turn.
+  // Whatever is left of the circle is the red miss zone.
+  const ATTACK = [
+    { hit: 289, crit: 25 },
+    { hit: 190, crit: 25 },
+    { hit: 122, crit: 24 },
+    { hit: 76, crit: 23 },
+    { hit: 46, crit: 21 },
+    { hit: 27, crit: 18 },
+    { hit: 16, crit: 15 },
+    { hit: 10, crit: 11 },
+    { hit: 7, crit: 8 }     // and every spin after that
+  ];
+
+  // Defend dial, in degrees. The same for every attack.
+  const DEFEND = { block: 34, deflect: 14 };
+
+  // Turning speed, in degrees per second.
+  const SPEED = { attack: 460, defend: 560 };
+
+  // Online: this long without a spin from the player whose turn it is, and the other one may claim the win. In ms.
+  const WAIT = 3 * 24 * 60 * 60 * 1000;
+
+  /* ---------- The duel ---------- */
+
+  const other = side => (side === 'red' ? 'blue' : 'red');
+
+  function start(first) {
+    return {
+      first,
+      turn: first,          // whose turn it is
+      phase: 'attack',      // 'attack', 'defend' or 'over'
+      hp: { red: HEALTH, blue: HEALTH },
+      incoming: [],         // strikes the knight on turn has to defend
+      at: 0,                // which of them is next
+      landed: [],           // strikes landed so far this turn, not sent yet
+      turns: 0,             // finished turns
+      count: 0,             // letters played
+      winner: null
+    };
+  }
+
+  // Plays one letter. Changes s, and returns what happened, for the animation.
+  function step(s, letter) {
+    const me = s.turn, foe = other(me);
+    const out = { letter, side: me, foe, phase: s.phase, damage: 0, hurt: null };
+    if (s.phase === 'over') return null;
+
+    if (s.phase === 'defend') {
+      if (!'bds'.includes(letter)) return null;
+      const damage = s.incoming[s.at];
+      out.strike = damage;
+      out.index = s.at;
+      if (letter !== 'b') {
+        out.damage = damage;
+        out.hurt = letter === 's' ? me : foe;
+        s.hp[out.hurt] = Math.max(0, s.hp[out.hurt] - damage);
+      }
+      s.at++;
+      s.count++;
+      if (out.hurt && s.hp[out.hurt] === 0) {
+        s.phase = 'over';
+        s.winner = other(out.hurt);
+        out.over = true;
+      } else if (s.at === s.incoming.length) {
+        s.phase = 'attack';
+        s.incoming = [];
+        s.at = 0;
+        out.toAttack = true;
+      }
+      return out;
+    }
+
+    if (!'hcm'.includes(letter)) return null;
+    s.count++;
+    if (letter === 'm') {
+      s.incoming = s.landed;
+      s.landed = [];
+      s.at = 0;
+      s.turn = foe;
+      s.phase = s.incoming.length ? 'defend' : 'attack';
+      s.turns++;
+      out.sent = s.incoming.length;
+      return out;
+    }
+    s.landed.push(DAMAGE[letter]);
+    out.strike = DAMAGE[letter];
+    out.index = s.landed.length - 1;
+    return out;
+  }
+
+  // Replays a saved string. A letter that can't be played is where it stops.
+  function replay(first, letters) {
+    const s = start(first);
+    for (const c of letters) if (!step(s, c)) break;
+    return s;
+  }
+
+  // How many letters had been played when `side` last finished a turn.
+  function lastSeenBy(side, first, letters) {
+    const s = start(first);
+    let seen = 0;
+    for (const c of letters) {
+      const r = step(s, c);
+      if (!r) break;
+      if (r.letter === 'm' && r.side === side) seen = s.count;
+      if (r.side === side && r.over) seen = s.count;
+    }
+    return seen;
+  }
+
+  /* ---------- The dials ---------- */
+
+  // A small repeatable random generator, so both players see the same dial.
+  function random(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // The dial for the next spin. Angles are degrees clockwise from the top.
+  // zones: [{ letter, from, size }], the light green one always touching the red.
+  function dial(s, seed) {
+    const r = random(seed * 7919 + s.count * 104729 + 17);
+    r();
+    const turn = s.phase === 'defend'
+      ? { a: { letter: 'b', size: DEFEND.block }, b: { letter: 'd', size: DEFEND.deflect }, red: 's', speed: SPEED.defend }
+      : (() => {
+          const z = ATTACK[Math.min(s.landed.length, ATTACK.length - 1)];
+          return { a: { letter: 'h', size: z.hit }, b: { letter: 'c', size: z.crit }, red: 'm', speed: SPEED.attack };
+        })();
+    const opening = s.phase === 'attack' && s.landed.length === 0;
+    const at = opening ? 28 : r() * 360;        // the easy first spin always looks the same
+    const clockwise = opening || r() < 0.5;
+    const green = turn.a.size + turn.b.size;
+    return {
+      kind: s.phase,
+      zones: [
+        { letter: turn.a.letter, from: at, size: turn.a.size },
+        { letter: turn.b.letter, from: at + turn.a.size, size: turn.b.size },
+        { letter: turn.red, from: at + green, size: 360 - green }
+      ],
+      speed: turn.speed * (clockwise ? 1 : -1),
+      start: at + green + (360 - green) / 2     // starts in the middle of the red
+    };
+  }
+
+  const wrap = a => ((a % 360) + 360) % 360;
+
+  // Which zone an angle falls in.
+  function zoneAt(d, angle) {
+    for (const z of d.zones) if (wrap(angle - z.from) < z.size) return z.letter;
+    return d.zones[2].letter;
+  }
+
+  // Where a spin stopped, as it is saved: whole hundredths of a degree, clockwise from the top.
+  const mark = angle => Math.round(wrap(angle) * 100) % 36000;
+
+  // Turns a saved stop back into an angle. It always lies inside the zone it counted as,
+  // since rounding could carry a close call over the line. With no saved stop: the middle.
+  function spot(d, letter, at) {
+    const z = d.zones.find(z => z.letter === letter), edge = .02;
+    if (!(at >= 0)) return z.from + z.size / 2;
+    const into = wrap(at / 100 - z.from);
+    if (into >= z.size) return into - z.size < 360 - into ? z.from + z.size - edge : z.from + edge;
+    return z.from + Math.min(Math.max(into, edge), z.size - edge);
+  }
+
+  const api = { HEALTH, DAMAGE, ATTACK, DEFEND, SPEED, WAIT, other, start, step, replay, lastSeenBy, random, dial, zoneAt, wrap, mark, spot };
+  root.Rules = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})(typeof self !== 'undefined' ? self : globalThis);
+</script>
+<script>
+// ===== knight.js =====
+/* The two knights: how they are built, posed and drawn.
+   Everything is drawn in code. Units: a knight is about 175 tall, feet at 0,0,
+   facing right. The blue knight is the same figure mirrored, with his own helm. */
+
+(function () {
+  'use strict';
+
+  const KB = (window.KB = window.KB || {});
+  const TAU = Math.PI * 2, RAD = Math.PI / 180;
+  const INK = '#10131c';
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+
+  const STEEL = { hi: '#f8fafd', base: '#c8d0de', low: '#8c98b0', deep: '#56617b' };
+  const TEAM = {
+    red: {
+      main: '#d6303b', lite: '#f4664f', dark: '#9a1a2a', cape: '#b32231', capeIn: '#6a1221',
+      trim: '#f5c851', trimLow: '#c48d2d', plume: '#ff7040', plumeLow: '#d93b2b', eye: '#ffe9a8'
+    },
+    blue: {
+      main: '#2d62d6', lite: '#6199fa', dark: '#1a3b91', cape: '#2650b8', capeIn: '#132a69',
+      trim: '#eaf0fc', trimLow: '#a3b3d4', plume: '#86c8ff', plumeLow: '#4384e6', eye: '#dcf3ff'
+    }
+  };
+
+  /* ---------- Small drawing helpers ---------- */
+
+  function sprite(w, h, ax, ay, k, draw) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(w * k));
+    c.height = Math.max(1, Math.ceil(h * k));
+    const g = c.getContext('2d');
+    g.scale(k, k);
+    g.translate(ax, ay);
+    g.lineJoin = g.lineCap = 'round';
+    draw(g);
+    return { c, w, h, ax, ay };
+  }
+  const put = (g, s) => g.drawImage(s.c, -s.ax, -s.ay, s.w, s.h);
+
+  // A flat shape, with shadow and light planes kept inside it, and an ink outline.
+  function cel(g, d, fill, planes, line = 3) {
+    const p = new Path2D(d);
+    g.fillStyle = fill;
+    g.fill(p);
+    if (planes) {
+      g.save();
+      g.clip(p);
+      for (const [q, f] of planes) {
+        g.fillStyle = f;
+        g.fill(new Path2D(q));
+      }
+      g.restore();
+    }
+    if (line) {
+      g.strokeStyle = INK;
+      g.lineWidth = line;
+      g.stroke(p);
+    }
+  }
+  function dot(g, x, y, r, fill, line) {
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fillStyle = fill;
+    g.fill();
+    if (line) {
+      g.strokeStyle = INK;
+      g.lineWidth = line;
+      g.stroke();
+    }
+  }
+
+  function sun(g, x, y, r, fill) {
+    g.fillStyle = fill;
+    for (let i = 0; i < 8; i++) {
+      const a = i * TAU / 8;
+      g.beginPath();
+      g.moveTo(x + Math.cos(a - .24) * r * .74, y + Math.sin(a - .24) * r * .74);
+      g.lineTo(x + Math.cos(a) * r * 1.5, y + Math.sin(a) * r * 1.5);
+      g.lineTo(x + Math.cos(a + .24) * r * .74, y + Math.sin(a + .24) * r * .74);
+      g.fill();
+    }
+    dot(g, x, y, r * .72, fill);
+  }
+  function crescent(g, x, y, r, fill) {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(x, y, r, .62, TAU - .62);
+    g.arc(x + r * .44, y, r * .74, TAU - .9, .9, true);
+    g.closePath();
+    g.fill();
+  }
+
+  /* ---------- Rigid parts, drawn once and reused every frame ---------- */
+
+  function drawSword(g, team, big) {
+    const t = TEAM[team];
+    const L = big ? 104 : 94, w = big ? 6.6 : 5.4;
+    cel(g, `M0-${L}L${w}-${L - 13}L${w * .88}-13L-${w * .88}-13L-${w}-${L - 13}Z`, STEEL.hi,
+      [[`M0-${L}L${w}-${L - 13}L${w}-10L0-10Z`, STEEL.low]], 2.6);
+    g.strokeStyle = STEEL.base;
+    g.lineWidth = 1.6;
+    g.beginPath();
+    g.moveTo(0, -L + 18);
+    g.lineTo(0, -20);
+    g.stroke();
+    cel(g, 'M-3.6-8L3.6-8L3.6 11L-3.6 11Z', '#6b4428', [['M0-9L5-9L5 12L0 12Z', '#4b2d1b']], 2.4);
+    g.strokeStyle = '#a5714a';
+    g.lineWidth = 1.3;
+    for (let y = -4; y < 10; y += 4.6) {
+      g.beginPath();
+      g.moveTo(-3, y + 1.6);
+      g.lineTo(3, y - .8);
+      g.stroke();
+    }
+    cel(g, 'M-18-17Q0-12 18-17L19-10Q0-5-19-10Z', t.trim, [['M0-14Q10-13 20-17L20-6L0-7Z', t.trimLow]], 2.4);
+    dot(g, 0, 14, 5.2, t.trim, 2.4);
+    dot(g, -1.4, 12.6, 1.5, '#fff');
+  }
+
+  function drawHelm(g, side) {
+    const t = TEAM[side];
+    if (side === 'red') {
+      // A great helm: flat top, brass cross
+      cel(g, 'M-23-49Q-21-58-1-59Q19-58 23-49L28-13Q26 0 7 4Q-15 3-23-9Z', STEEL.base, [
+        ['M12-62L34-62L34 8L2 8Q15-22 12-62Z', STEEL.low],
+        ['M-28-62L-14-62Q-20-30-13 8L-30 8Z', STEEL.hi],
+        ['M-26-52Q0-62 26-52L26-62L-26-62Z', STEEL.hi]
+      ]);
+      cel(g, 'M7-59L15-58L19 2L9 4.500Z', t.trim, [['M12-60L22-60L24 6L14 6Z', t.trimLow]], 1.8);
+      cel(g, 'M-24-38L25-38L27-22L-24-22Z', t.trim, [['M10-40L30-40L30-20L10-20Z', t.trimLow]], 1.8);
+      cel(g, 'M-12-35.500L24-35.500L25-24.500L-12-24.500Z', INK, null, 0);
+      for (const [x, y] of [[-5, -14], [1, -14], [-5, -8], [1, -8], [22, -14], [22, -8]]) dot(g, x, y, 1.6, INK);
+      for (const [x, y] of [[-18, -34], [-18, -26], [11, -52], [14, -4]]) dot(g, x, y, 1.5, '#fff3cf');
+    } else {
+      // A bascinet: pointed skull, beaked visor
+      cel(g, 'M-22-6C-29-32-20-56-5-64C10-58 21-46 24-30L25-8Q10 5-8 4Z', STEEL.base, [
+        ['M6-66C22-56 28-40 28-28L28 8L4 8Q18-24 6-66Z', STEEL.low],
+        ['M-30-8C-34-40-18-60-5-66Q-18-42-14 6L-30 6Z', STEEL.hi]
+      ]);
+      cel(g, 'M-6-42Q8-46 19-43L46-21Q48-16 44-13L23 2Q6 5-3-3Q-9-22-6-42Z', STEEL.base, [
+        ['M4-18L50-18L48-8L22 6L-6 6L-8-10Z', STEEL.low],
+        ['M-8-46L22-46L32-36L-8-36Z', STEEL.hi]
+      ]);
+      cel(g, 'M2-37.500L23-36L31-29L30-26L2-26Z', INK, null, 0);
+      for (const [x, y] of [[14, -14], [20, -13], [26, -12], [17, -8], [23, -7], [32, -17]]) dot(g, x, y, 1.5, INK);
+      dot(g, -7, -24, 5, t.trim, 2.2);
+      dot(g, -8, -25, 1.5, '#fff');
+      cel(g, 'M-9-63Q-5-68-1-63L-2-56L-8-56Z', t.trim, null, 2);
+    }
+  }
+
+  function drawTorso(g, side) {
+    const t = TEAM[side];
+    cel(g, 'M-13-52Q0-60 14-52Q10-43 0-42Q-10-43-13-52Z', STEEL.deep, null, 2.6);
+    cel(g, 'M-20 3L-26-37Q-20-51-6-51Q0-44 8-51Q21-50 25-37L20 3Z', t.main, [
+      ['M6-56L34-56L34 8L-2 8Q12-20 6-56Z', t.dark],
+      ['M-32-54L-17-54L-12 8L-32 8Z', t.lite]
+    ]);
+    if (side === 'red') sun(g, 1, -25, 7.5, t.trim);
+    else crescent(g, 0, -25, 9, t.trim);
+    cel(g, 'M-21-4Q0 1 21-4L21 5Q0 9-21 5Z', '#6b4428', [['M4-6L24-6L24 10L4 10Z', '#4b2d1b']], 2.4);
+    cel(g, 'M-3-3L7-3L7 7L-3 7Z', t.trim, [['M2-4L9-4L9 9L2 9Z', t.trimLow]], 2);
+  }
+
+  function drawShield(g, side) {
+    const t = TEAM[side];
+    cel(g, 'M-27-33Q0-40 27-33L27 0Q26 23 0 38Q-26 23-27 0Z', STEEL.hi,
+      [['M4-42L32-42L32 42L0 42Q12 0 4-42Z', STEEL.low]]);
+    cel(g, 'M-20.500-26.500Q0-32 20.500-26.500L20.500 0Q19 17.500 0 29.500Q-19 17.500-20.500 0Z', t.main, [
+      ['M0-34L28-34L28 34L0 34Z', t.dark],
+      ['M-26-34L-8-34L-26 14Z', t.lite]
+    ], 2);
+    if (side === 'red') sun(g, 0, -3, 10.500, t.trim);
+    else {
+      crescent(g, -2, -3, 13, t.trim);
+      sun(g, 7, -3, 3.4, t.trim);
+    }
+  }
+
+  function drawPauldron(g, side) {
+    const t = TEAM[side];
+    cel(g, 'M-17 8Q-19-13 0-16Q18-14 17 8Q0 14-17 8Z', STEEL.base, [
+      ['M4-20L22-20L22 16L-2 16Q10 0 4-20Z', STEEL.low],
+      ['M-20-18L0-18Q-14-6-12 14L-22 14Z', STEEL.hi]
+    ]);
+    g.strokeStyle = INK;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-16.500, 1);
+    g.quadraticCurveTo(0, 7, 16.500, 1);
+    g.stroke();
+    dot(g, 0, -5, 3, t.trim, 1.8);
+  }
+
+  const BOOT = 'M-8-12L6-12Q8-5 18-4Q21-1 19 2L-9 2Z';
+
+  /* ---------- Poses ----------
+     Angles are degrees clockwise from straight up.
+     ua, fa: upper arm and forearm of the sword arm. sw: the blade.
+     sx, sy, sr, sq: the shield's place, tilt and how far it is turned.
+     fb, ff, lb, lf: back and front foot, and how far each is lifted. */
+  const POSES = {
+    idle: { x: 0, y: 0, lean: 1, crouch: 3, head: 0, ua: 150, fa: 62, sw: 14, sx: 6, sy: -12, sr: 3, sq: .92, fb: -19, ff: 21, lb: 0, lf: 0, roll: 0 },
+    cross: { x: 0, y: 0, lean: 6, crouch: 6, head: 2, ua: 128, fa: 70, sw: 49, sx: 2, sy: -12, sr: 6, sq: .92, fb: -24, ff: 25, lb: 0, lf: 0, roll: 0 },
+    ready: { x: -6, y: 0, lean: -9, crouch: 9, head: 7, ua: -48, fa: -14, sw: -58, sx: 12, sy: -18, sr: -4, sq: .86, fb: -27, ff: 24, lb: 0, lf: 0, roll: 0 },
+    slash: { x: 36, y: 0, lean: 20, crouch: 14, head: -6, ua: 96, fa: 104, sw: 128, sx: -8, sy: -14, sr: 16, sq: .9, fb: -42, ff: 34, lb: 0, lf: 0, roll: 0 },
+    leap: { x: 22, y: -44, lean: -14, crouch: -4, head: 8, ua: -30, fa: -8, sw: -84, sx: 4, sy: -18, sr: -10, sq: .86, fb: -30, ff: 12, lb: 8, lf: 24, roll: 0 },
+    crash: { x: 56, y: 0, lean: 27, crouch: 21, head: -8, ua: 104, fa: 122, sw: 146, sx: -12, sy: -12, sr: 22, sq: .9, fb: -48, ff: 36, lb: 0, lf: 0, roll: 0 },
+    whiff: { x: 34, y: 0, lean: 34, crouch: 15, head: 12, ua: 122, fa: 140, sw: 166, sx: -14, sy: -10, sr: 26, sq: .92, fb: -46, ff: 26, lb: 7, lf: 0, roll: 0 },
+    slump: { x: 6, y: 0, lean: 14, crouch: 11, head: 13, ua: 158, fa: 146, sw: 160, sx: 2, sy: -4, sr: 12, sq: .92, fb: -21, ff: 22, lb: 0, lf: 0, roll: 0 },
+    guard: { x: -4, y: 0, lean: 5, crouch: 12, head: 3, ua: 205, fa: 160, sw: 118, sx: 25, sy: -27, sr: -3, sq: .8, fb: -28, ff: 23, lb: 0, lf: 0, roll: 0 },
+    block: { x: -9, y: 0, lean: -5, crouch: 15, head: 5, ua: 212, fa: 170, sw: 130, sx: 33, sy: -33, sr: -8, sq: .76, fb: -26, ff: 27, lb: 0, lf: 0, roll: 0 },
+    bash: { x: 18, y: 0, lean: 16, crouch: 6, head: -4, ua: 214, fa: 196, sw: 166, sx: 39, sy: -38, sr: -30, sq: .92, fb: -36, ff: 28, lb: 4, lf: 0, roll: 0 },
+    hurt: { x: -26, y: 0, lean: -23, crouch: 8, head: -17, ua: 232, fa: 208, sw: 214, sx: -4, sy: -8, sr: -20, sq: .92, fb: -20, ff: 31, lb: 0, lf: 9, roll: 0 },
+    kneel: { x: -10, y: 0, lean: 21, crouch: 27, head: 20, ua: 140, fa: 128, sw: 172, sx: 0, sy: 2, sr: 14, sq: .92, fb: -32, ff: 20, lb: 0, lf: 0, roll: 0 },
+    fallen: { x: -20, y: 0, lean: -5, crouch: -2, head: -9, ua: 100, fa: 74, sw: 42, sx: 4, sy: -6, sr: -6, sq: .92, fb: -9, ff: 11, lb: 0, lf: 0, roll: -87 },
+    win: { x: 0, y: 0, lean: -5, crouch: 1, head: -7, ua: 22, fa: 4, sw: -4, sx: 3, sy: -13, sr: 4, sq: .92, fb: -22, ff: 23, lb: 0, lf: 0, roll: 0 }
+  };
+
+  const dirX = a => Math.sin(a * RAD), dirY = a => -Math.cos(a * RAD);
+
+  /* ---------- Cloth: a short chain of points that trails behind ---------- */
+
+  class Chain {
+    constructor(n, len) {
+      this.n = n;
+      this.len = len;
+      this.p = null;
+    }
+    // ax, ay: where it is tied. fx, fy: the pull of gravity and wind.
+    step(ax, ay, fx, fy, damp, dt, floor) {
+      if (!this.p || dt > .2) {
+        const m = Math.hypot(fx, fy) || 1;
+        this.p = Array.from({ length: this.n }, (_, i) => {
+          const x = ax + fx / m * this.len * i, y = ay + fy / m * this.len * i;
+          return { x, y, px: x, py: y };
+        });
+      }
+      const steps = Math.max(1, Math.min(6, Math.round(dt * 120))), h = dt / steps;
+      for (let s = 0; s < steps; s++) {
+        const keep = Math.pow(damp, h * 60);
+        for (let i = 1; i < this.n; i++) {
+          const q = this.p[i];
+          const vx = (q.x - q.px) * keep, vy = (q.y - q.py) * keep;
+          q.px = q.x;
+          q.py = q.y;
+          q.x += vx + fx * h * h;
+          q.y += vy + fy * h * h;
+        }
+        this.p[0].x = ax;
+        this.p[0].y = ay;
+        if (floor) for (const q of this.p) {
+          const deep = (q.x - floor.x) * floor.nx + q.y * floor.ny + 5;
+          if (deep > 0) {
+            q.x -= floor.nx * deep;
+            q.y -= floor.ny * deep;
+          }
+        }
+        for (let k = 0; k < 3; k++) {
+          for (let i = 1; i < this.n; i++) {
+            const a = this.p[i - 1], b = this.p[i];
+            let dx = b.x - a.x, dy = b.y - a.y;
+            const d = Math.hypot(dx, dy) || .001, f = (d - this.len) / d;
+            if (i === 1) {
+              b.x -= dx * f;
+              b.y -= dy * f;
+            } else {
+              dx *= f * .5;
+              dy *= f * .5;
+              a.x += dx;
+              a.y += dy;
+              b.x -= dx;
+              b.y -= dy;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // A smooth ribbon along a chain. widths: half width at each point.
+  function ribbon(g, pts, widths) {
+    const L = [], R = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy) || 1;
+      L.push([pts[i].x - dy / m * widths[i], pts[i].y + dx / m * widths[i]]);
+      R.push([pts[i].x + dy / m * widths[i], pts[i].y - dx / m * widths[i]]);
+    }
+    const line = q => {
+      for (let i = 1; i < q.length - 1; i++) g.quadraticCurveTo(q[i][0], q[i][1], (q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2);
+      g.lineTo(q[q.length - 1][0], q[q.length - 1][1]);
+    };
+    g.beginPath();
+    g.moveTo(L[0][0], L[0][1]);
+    line(L);
+    R.reverse();
+    g.lineTo(R[0][0], R[0][1]);
+    line(R);
+    g.closePath();
+  }
+
+  /* ---------- The knight ---------- */
+
+  class Knight {
+    constructor(side) {
+      this.side = side;
+      this.dir = side === 'red' ? 1 : -1;
+      this.X = 0;                 // where he stands on screen
+      this.Y = 0;
+      this.S = 1;                 // screen pixels per unit
+      this.pose = { ...POSES.idle };
+      this.mood = 'calm';         // calm, fierce, hurt, glad, out
+      this.flash = 0;
+      this.breath = 1;
+      this.t = side === 'red' ? 0 : 1.7;
+      this.blink = 2;
+      this.cape = new Chain(6, 17.5);
+      this.plume = new Chain(5, 11.5);
+      this.tip = null;            // the blade, in screen pixels, for the trail
+    }
+
+    build(k) {
+      const s = this.side;
+      this.art = {
+        sword: sprite(48, 130, 24, 104, k, g => drawSword(g, s)),
+        helm: sprite(92, 84, 36, 74, k, g => drawHelm(g, s)),
+        torso: sprite(66, 80, 33, 64, k, g => drawTorso(g, s)),
+        shield: sprite(64, 88, 32, 44, k, g => drawShield(g, s)),
+        pauldron: sprite(46, 40, 23, 22, k, g => drawPauldron(g, s)),
+        boot: sprite(36, 20, 13, 15, k, g => cel(g, BOOT, STEEL.base, [['M4-14L24-14L24 4L-10 4L-10-2L8-3Z', STEEL.low]])),
+        farBoot: sprite(36, 20, 13, 15, k, g => cel(g, BOOT, STEEL.low, [['M4-14L24-14L24 4L-10 4L-10-2L8-3Z', STEEL.deep]]))
+      };
+      // Where he is painted before turning white for a moment. Both knights share it.
+      if (!Knight.spare) Knight.spare = document.createElement('canvas');
+      Knight.spare.width = Math.ceil(330 * k);
+      Knight.spare.height = Math.ceil(300 * k);
+      this.k = k;
+    }
+
+    // Works out every joint for the current pose.
+    solve() {
+      const p = this.pose, b = Math.sin(this.t * 2.2) * this.breath;
+      const hx = p.x, hy = p.y - 63 + p.crouch - b * .5;
+      const c = Math.cos(p.lean * RAD), s = Math.sin(p.lean * RAD);
+      const at = (x, y) => [hx + x * c - y * s, hy + x * s + y * c];
+      const neck = at(0, -51 - b * .9);
+      const far = at(9, -43 - b * .7), near = at(-10, -42 - b * .7);
+      const elbow = [far[0] + dirX(p.ua) * 23, far[1] + dirY(p.ua) * 23];
+      const hand = [elbow[0] + dirX(p.fa) * 23, elbow[1] + dirY(p.fa) * 23];
+      const shield = at(p.sx, p.sy - 12 - b * .7);
+      return { hx, hy, at, neck, far, near, elbow, hand, shield, sw: p.sw + b * 1.6, b };
+    }
+
+    update(dt) {
+      this.t += dt;
+      this.blink -= dt;
+      if (this.blink < -.13) this.blink = 1.6 + Math.random() * 3.4;
+      this.flash = Math.max(0, this.flash - dt * 5.5);
+      if (!dt) return;
+      const j = this.solve(), p = this.pose;
+      const wind = Math.sin(this.t * 1.7) * 120 + Math.sin(this.t * 3.1) * 70;
+      // Gravity keeps pointing down when he falls over, and the ground stops the cloth
+      const c = Math.cos(p.roll * RAD), s = Math.sin(p.roll * RAD);
+      const force = (x, y) => [x * c + y * s, y * c - x * s];
+      const floor = { x: p.x - 12, nx: s, ny: c };
+      const cape = j.at(-14, -47), plume = this.plumeRoot(j);
+      this.cape.step(cape[0], cape[1], ...force(-300 - wind, 1150), .935, dt, floor);
+      this.plume.step(plume[0], plume[1], ...force(-1050 - wind * 1.4, 240 + wind * .6), .93, dt, floor);
+    }
+
+    plumeRoot(j) {
+      const a = (this.pose.lean * .35 + this.pose.head) * RAD, c = Math.cos(a), s = Math.sin(a);
+      const x = this.side === 'red' ? -4 : -5, y = this.side === 'red' ? -57 : -62;
+      return [j.neck[0] + x * c - y * s, j.neck[1] + 1 + x * s + y * c];
+    }
+
+    // Knight units to screen pixels.
+    toScreen(x, y) {
+      const a = this.pose.roll * RAD;
+      if (a) {
+        const px = this.pose.x - 12, c = Math.cos(a), s = Math.sin(a), dx = x - px;
+        x = px + dx * c - y * s;
+        y = dx * s + y * c;
+      }
+      return [this.X + x * this.S * this.dir, this.Y + y * this.S];
+    }
+    chest() {
+      return this.toScreen(...this.solve().at(4, -26));
+    }
+    shieldAt() {
+      const j = this.solve();
+      return this.toScreen(j.shield[0] + 8, j.shield[1]);
+    }
+
+    draw(g, calm) {
+      if (this.flash > .02 && !calm) {
+        // Painted aside first, so that only he turns white
+        const w = 330, h = 300, k = this.k;
+        const o = Knight.spare;
+        const q = o.getContext('2d');
+        q.setTransform(1, 0, 0, 1, 0, 0);
+        q.clearRect(0, 0, o.width, o.height);
+        q.setTransform(k, 0, 0, k, 165 * k, 250 * k);
+        this.paint(q);
+        q.setTransform(1, 0, 0, 1, 0, 0);
+        q.globalCompositeOperation = 'source-atop';
+        q.fillStyle = `rgba(255,255,255,${Math.min(1, this.flash) * .85})`;
+        q.fillRect(0, 0, o.width, o.height);
+        q.globalCompositeOperation = 'source-over';
+        g.save();
+        g.translate(this.X, this.Y);
+        g.scale(this.S * this.dir, this.S);
+        g.drawImage(o, -165, -250, w, h);
+        g.restore();
+      } else {
+        g.save();
+        g.translate(this.X, this.Y);
+        g.scale(this.S * this.dir, this.S);
+        this.paint(g);
+        g.restore();
+      }
+      const j = this.solve();
+      this.tip = [
+        this.toScreen(j.hand[0] + dirX(j.sw) * 92, j.hand[1] + dirY(j.sw) * 92),
+        this.toScreen(j.hand[0] + dirX(j.sw) * 26, j.hand[1] + dirY(j.sw) * 26)
+      ];
+    }
+
+    paint(g) {
+      const t = TEAM[this.side], p = this.pose, j = this.solve(), art = this.art;
+      g.lineJoin = g.lineCap = 'round';
+
+      if (p.roll) {
+        g.translate(p.x - 12, 0);
+        g.rotate(p.roll * RAD);
+        g.translate(-(p.x - 12), 0);
+      }
+
+      // Cape
+      const c = this.cape.p;
+      if (c) this.cloak(g, c, t);
+
+      // Sword arm, on his far side
+      this.limb(g, [j.far, j.elbow], 13, STEEL.deep, STEEL.low);
+      g.save();
+      g.translate(j.hand[0], j.hand[1]);
+      g.rotate(j.sw * RAD);
+      put(g, art.sword);
+      g.restore();
+      this.limb(g, [j.elbow, j.hand], 13, STEEL.base, STEEL.hi);
+      dot(g, j.elbow[0], j.elbow[1], 6.4, STEEL.low, 2.4);
+      dot(g, j.hand[0], j.hand[1], 8, STEEL.base, 2.8);
+      dot(g, j.hand[0] - 2, j.hand[1] - 2.4, 2.6, STEEL.hi);
+
+      // Legs: front one is the far one
+      this.leg(g, j.hx + 7, j.hy + 2, p.x + p.ff, -p.lf, true);
+      this.leg(g, j.hx - 7, j.hy + 2, p.x + p.fb, -p.lb, false);
+
+      // Tabard skirt: hangs from the belt and lags the hips
+      const sway = (c ? (c[2].x - (j.hx - 32)) * .12 : 0) + j.b * .8;
+      const a = j.at(-20, 1), b = j.at(20, 1), hem = j.hy + 31;
+      const o = new Path2D();
+      o.moveTo(a[0], a[1]);
+      o.quadraticCurveTo(j.hx - 25 + sway * .4, hem - 16, j.hx - 29 + sway, hem - 2);
+      o.quadraticCurveTo(j.hx - 21 + sway, hem + 5, j.hx - 11 + sway, hem);
+      o.quadraticCurveTo(j.hx - 2 + sway, hem + 6, j.hx + 8 + sway, hem);
+      o.quadraticCurveTo(j.hx + 19 + sway, hem + 5, j.hx + 29 + sway * .7, hem - 3);
+      o.quadraticCurveTo(j.hx + 25 + sway * .3, hem - 17, b[0], b[1]);
+      o.closePath();
+      g.fillStyle = t.main;
+      g.fill(o);
+      g.save();
+      g.clip(o);
+      g.fillStyle = t.dark;
+      g.beginPath();
+      g.moveTo(j.hx + 5, j.hy - 6);
+      g.lineTo(j.hx + 8 + sway, hem + 12);
+      g.lineTo(j.hx + 42, hem + 12);
+      g.lineTo(j.hx + 42, j.hy - 6);
+      g.fill();
+      g.strokeStyle = t.trim;
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(j.hx - 30 + sway, hem - 1);
+      g.quadraticCurveTo(j.hx - 21 + sway, hem + 6, j.hx - 11 + sway, hem + 1);
+      g.quadraticCurveTo(j.hx - 2 + sway, hem + 7, j.hx + 8 + sway, hem + 1);
+      g.quadraticCurveTo(j.hx + 19 + sway, hem + 6, j.hx + 30 + sway * .7, hem - 2);
+      g.stroke();
+      g.restore();
+      g.strokeStyle = INK;
+      g.lineWidth = 3;
+      g.stroke(o);
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.moveTo(j.hx - 9, j.hy + 8);
+      g.lineTo(j.hx - 11 + sway, hem - 3);
+      g.moveTo(j.hx + 7, j.hy + 8);
+      g.lineTo(j.hx + 8 + sway, hem - 3);
+      g.stroke();
+
+      // Body
+      g.save();
+      g.translate(j.hx, j.hy);
+      g.rotate(p.lean * RAD);
+      g.scale(1, 1 + j.b * .012);
+      put(g, art.torso);
+      g.restore();
+
+      // Plume, then helm
+      const f = this.plume.p;
+      if (f) {
+        ribbon(g, f, [3.5, 8, 10.5, 9, 2.5]);
+        g.fillStyle = t.plume;
+        g.fill();
+        g.strokeStyle = INK;
+        g.lineWidth = 3;
+        g.stroke();
+        ribbon(g, f.map(q => ({ x: q.x + 1, y: q.y + 3.6 })), [1, 3, 4.4, 4, .6]);
+        g.fillStyle = t.plumeLow;
+        g.fill();
+      }
+      g.save();
+      g.translate(j.neck[0], j.neck[1] + 1);
+      g.rotate((p.lean * .35 + p.head) * RAD);
+      put(g, art.helm);
+      this.eyes(g, t);
+      g.restore();
+
+      // Shield arm, on his near side
+      const e = [j.near[0] - 3 + p.sx * .12, j.near[1] + 21];
+      this.limb(g, [j.near, e], 13, STEEL.low, STEEL.base);
+      this.limb(g, [e, [j.shield[0] - 4, j.shield[1] + 4]], 12, STEEL.base, STEEL.hi);
+      g.save();
+      g.translate(j.near[0], j.near[1]);
+      g.rotate(p.lean * .8 * RAD);
+      put(g, art.pauldron);
+      g.restore();
+      g.save();
+      g.translate(j.shield[0], j.shield[1]);
+      g.rotate((p.lean * .5 + p.sr) * RAD);
+      g.scale(p.sq, 1);
+      put(g, art.shield);
+      g.restore();
+    }
+
+    cloak(g, c, t) {
+      const n = c.length, half = [9, 15, 20, 24, 27, 29], L = [], R = [];
+      for (let i = 0; i < n; i++) {
+        const a = c[Math.max(0, i - 1)], b = c[Math.min(n - 1, i + 1)];
+        const dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy) || 1;
+        L.push({ x: c[i].x - dy / m * half[i], y: c[i].y + dx / m * half[i] });
+        R.push({ x: c[i].x + dy / m * half[i], y: c[i].y - dx / m * half[i] });
+      }
+      const e = c[n - 1], q = c[n - 2], m = Math.hypot(e.x - q.x, e.y - q.y) || 1;
+      const tx = (e.x - q.x) / m, ty = (e.y - q.y) / m, l = L[n - 1], r = R[n - 1];
+      const hem = (f, out) => [lerp(l.x, r.x, f) + tx * out, lerp(l.y, r.y, f) + ty * out];
+      const along = (o, q) => {
+        for (let i = 1; i < n - 1; i++) o.quadraticCurveTo(q[i].x, q[i].y, (q[i].x + q[i + 1].x) / 2, (q[i].y + q[i + 1].y) / 2);
+        o.lineTo(q[n - 1].x, q[n - 1].y);
+      };
+      const o = new Path2D();
+      o.moveTo(L[0].x, L[0].y);
+      along(o, L);
+      o.quadraticCurveTo(...hem(1 / 6, 9), ...hem(1 / 3, 1));
+      o.quadraticCurveTo(...hem(1 / 2, 10), ...hem(2 / 3, 1));
+      o.quadraticCurveTo(...hem(5 / 6, 9), r.x, r.y);
+      along(o, R.slice().reverse());
+      o.closePath();
+      g.fillStyle = t.cape;
+      g.fill(o);
+      g.save();
+      g.clip(o);
+      const strip = (f0, f1, fill) => {
+        g.beginPath();
+        c.forEach((_, i) => g.lineTo(lerp(L[i].x, R[i].x, f0), lerp(L[i].y, R[i].y, f0)));
+        g.lineTo(...hem(f0, 16));
+        g.lineTo(...hem(f1, 16));
+        for (let i = n - 1; i >= 0; i--) g.lineTo(lerp(L[i].x, R[i].x, f1), lerp(L[i].y, R[i].y, f1));
+        g.fillStyle = fill;
+        g.fill();
+      };
+      strip(.64, 1.05, t.capeIn);
+      strip(.3, .42, t.capeIn);
+      strip(-.05, .1, t.main);
+      g.restore();
+      g.strokeStyle = INK;
+      g.lineWidth = 3;
+      g.stroke(o);
+    }
+
+    limb(g, pts, w, fill, light) {
+      g.beginPath();
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+      g.strokeStyle = INK;
+      g.lineWidth = w + 5.6;
+      g.stroke();
+      g.strokeStyle = fill;
+      g.lineWidth = w;
+      g.stroke();
+      g.beginPath();
+      g.moveTo(pts[0][0] - 2.6, pts[0][1] - 1.4);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0] - 2.6, pts[i][1] - 1.4);
+      g.strokeStyle = light;
+      g.lineWidth = w * .34;
+      g.stroke();
+    }
+
+    leg(g, hx, hy, fx, fy, far) {
+      const ax = fx - 1, ay = fy - 11, A = 29, B = 27;
+      let dx = ax - hx, dy = ay - hy;
+      const d = Math.min(A + B - .5, Math.hypot(dx, dy)), base = Math.atan2(dy, dx);
+      const k = Math.acos(clamp((A * A + d * d - B * B) / (2 * A * d), -1, 1));
+      const kx = hx + Math.cos(base - k) * A, ky = hy + Math.sin(base - k) * A;
+      this.limb(g, [[hx, hy], [kx, ky]], 16, far ? '#3c465e' : STEEL.deep, far ? '#4c5874' : STEEL.low);
+      this.limb(g, [[kx, ky], [ax, ay]], 14, far ? STEEL.low : STEEL.base, far ? STEEL.base : STEEL.hi);
+      g.save();
+      g.translate(fx, fy);
+      put(g, far ? this.art.farBoot : this.art.boot);
+      g.restore();
+      dot(g, kx, ky, 8.4, far ? STEEL.low : STEEL.base, 2.8);
+      dot(g, kx - 2, ky - 2, 2.8, far ? STEEL.base : STEEL.hi);
+    }
+
+    eyes(g, t) {
+      const red = this.side === 'red';
+      const E = red ? [[3, -30], [17, -30]] : [[10, -31.5], [22, -31]];
+      let mood = this.mood;
+      if (mood === 'calm' && this.blink < 0) mood = 'shut';
+      g.fillStyle = g.strokeStyle = t.eye;
+      g.lineWidth = 2.6;
+      E.forEach(([x, y], i) => {
+        const s = i ? -1 : 1;
+        g.beginPath();
+        if (mood === 'calm') {
+          g.ellipse(x, y, 2.9, 3.7, 0, 0, TAU);
+          g.fill();
+        } else if (mood === 'fierce') {
+          g.moveTo(x - 4.2, y - (s > 0 ? 4.2 : .6));
+          g.lineTo(x + 4.2, y - (s > 0 ? .6 : 4.2));
+          g.lineTo(x + 3.4, y + 3.4);
+          g.lineTo(x - 3.4, y + 3.4);
+          g.closePath();
+          g.fill();
+        } else if (mood === 'hurt') {
+          g.moveTo(x - 3 * s, y - 3.4);
+          g.lineTo(x + 3 * s, y);
+          g.lineTo(x - 3 * s, y + 3.4);
+          g.stroke();
+        } else if (mood === 'glad') {
+          g.arc(x, y + 2.4, 3.8, Math.PI * 1.08, Math.PI * 1.92);
+          g.stroke();
+        } else if (mood === 'out') {
+          g.moveTo(x - 3, y - 3);
+          g.lineTo(x + 3, y + 3);
+          g.moveTo(x + 3, y - 3);
+          g.lineTo(x - 3, y + 3);
+          g.stroke();
+        } else {
+          g.moveTo(x - 3.4, y);
+          g.lineTo(x + 3.4, y);
+          g.stroke();
+        }
+      });
+    }
+  }
+
+  Object.assign(KB, { Knight, POSES, TEAM, STEEL, INK, RAD, TAU, lerp, clamp, sprite, put, cel, dot, sun, crescent, drawSword, drawShield, dirX, dirY });
+})();
+</script>
+<script>
+// ===== world.js =====
+/* The arena. The same field is painted twice, once at sunset for the red knight
+   and once at moonrise for the blue one, and the scene shows a part of each. */
+
+(function () {
+  'use strict';
+
+  const KB = window.KB, { TAU, INK, sun, crescent } = KB;
+
+  const SKY = {
+    red: {
+      sky: ['#8a1427', '#f0633a'], halo: '255,214,132', disc: ['#fff3c4', '#ffb74d'],
+      cloud: 'rgba(255,190,118,.42)', cloudLow: 'rgba(112,14,36,.26)',
+      far: '#d2503c', mid: '#ab3135', near: '#7b1c2c', nearLit: '#9a2a33',
+      stone: '#97283499', wall: '#982a35', lit: '#d65a43', dim: '#701a2a', roof: '#5c1121', roofLit: '#92252f', window: '#ffe39a',
+      crowd: ['#5d1424', '#6f1b2a', '#4e0f1e'], hat: ['#e2a04e', '#b4343a', '#8e2531'], rim: 'rgba(255,205,130,.75)',
+      floor: ['#d9744f', '#6a1a26'], light: 'rgba(255,205,140,.26)', dark: 'rgba(84,12,28,.26)', chalk: 'rgba(255,226,186,.4)',
+      wood: '#6d2427', woodLit: '#b95a40', cloth: ['#d6303b', '#f8dda6'], clothLow: ['#9a1a2a', '#d3a86c']
+    },
+    blue: {
+      sky: ['#0a1440', '#3a78dc'], halo: '206,226,255', disc: ['#f6f9ff', '#aac5f6'],
+      cloud: 'rgba(150,186,246,.3)', cloudLow: 'rgba(8,16,52,.3)',
+      far: '#2f61bd', mid: '#214896', near: '#15306d', nearLit: '#22468f',
+      stone: '#1d408d99', wall: '#1f4391', lit: '#4a80de', dim: '#142d69', roof: '#0e2053', roofLit: '#2c57b2', window: '#ffecae',
+      crowd: ['#122763', '#183274', '#0d1d4e'], hat: ['#a9c3f2', '#2e5cc0', '#23479a'], rim: 'rgba(205,226,255,.75)',
+      floor: ['#4672c4', '#0e1b45'], light: 'rgba(188,212,255,.2)', dark: 'rgba(6,14,46,.28)', chalk: 'rgba(218,232,255,.36)',
+      wood: '#182e66', woodLit: '#4570c2', cloth: ['#2d62d6', '#e2ebfc'], clothLow: ['#1a3b91', '#9db4dc']
+    }
+  };
+
+  const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) });
+
+  // L: W, H, dpr, ground (where the knights stand), k (knight scale), x {red, blue}, dial {x, y, r}
+  function paintWorld(side, L) {
+    const P = SKY[side], { W, H, dpr, ground, k } = L;
+    const rnd = window.Rules.random(41);
+    const horizon = ground - 34 * k;
+    const lightLeft = side === 'red';
+    const flags = [];
+
+    /* ----- Behind the crowd: sky, sun or moon, hills, castle, tents ----- */
+    const back = canvas(W * dpr, (horizon + 30 * k) * dpr);
+    let g = back.getContext('2d');
+    g.scale(dpr, dpr);
+    g.lineJoin = g.lineCap = 'round';
+
+    let grad = g.createLinearGradient(0, 0, 0, horizon);
+    grad.addColorStop(0, P.sky[0]);
+    grad.addColorStop(1, P.sky[1]);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+
+    if (!lightLeft) {
+      for (let i = 0; i < 90; i++) {
+        const y = rnd() * horizon * .8, r = rnd();
+        g.fillStyle = `rgba(230,240,255,${.25 + r * .6})`;
+        const s = r > .93 ? 2.1 : r > .7 ? 1.4 : .9;
+        g.beginPath();
+        if (r > .93) {
+          const x = rnd() * W;
+          g.moveTo(x, y - s * 2.6);
+          g.quadraticCurveTo(x, y, x + s * 2.6, y);
+          g.quadraticCurveTo(x, y, x, y + s * 2.6);
+          g.quadraticCurveTo(x, y, x - s * 2.6, y);
+          g.quadraticCurveTo(x, y, x, y - s * 2.6);
+        } else g.arc(rnd() * W, y, s, 0, TAU);
+        g.fill();
+      }
+    }
+
+    // The sun or moon hangs right behind its knight
+    const cx = L.x[side], cy = ground - 108 * k, R = L.disc;
+    for (const [m, a] of [[2.1, .07], [1.66, .1], [1.3, .16]]) {
+      g.fillStyle = `rgba(${P.halo},${a})`;
+      g.beginPath();
+      g.arc(cx, cy, R * m, 0, TAU);
+      g.fill();
+    }
+    grad = g.createLinearGradient(0, cy - R, 0, cy + R);
+    grad.addColorStop(0, P.disc[0]);
+    grad.addColorStop(1, P.disc[1]);
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(cx, cy, R, 0, TAU);
+    g.fill();
+    if (!lightLeft) {
+      g.save();
+      g.clip();
+      for (const [x, y, r] of [[-.42, -.46, .2], [.34, -.62, .13], [.55, .05, .24], [-.62, .16, .14], [.02, -.78, .08], [-.18, .5, .17], [.8, -.36, .1]]) {
+        g.fillStyle = 'rgba(128,160,220,.34)';
+        g.beginPath();
+        g.arc(cx + x * R, cy + y * R, r * R, 0, TAU);
+        g.fill();
+        g.fillStyle = 'rgba(255,255,255,.4)';
+        g.beginPath();
+        g.arc(cx + x * R - r * R * .12, cy + y * R + r * R * .14, r * R * .84, 0, TAU);
+        g.fill();
+      }
+      g.restore();
+    }
+
+    // Long flat clouds
+    const cloud = (x, y, w, h, fill) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.moveTo(x - w, y);
+      g.quadraticCurveTo(x - w * .7, y - h * .9, x - w * .36, y - h * .6);
+      g.quadraticCurveTo(x - w * .1, y - h * 1.7, x + w * .2, y - h * .8);
+      g.quadraticCurveTo(x + w * .6, y - h * 1.2, x + w, y);
+      g.quadraticCurveTo(x, y + h * .3, x - w, y);
+      g.fill();
+    };
+    for (const [fx, fy, w, h, low] of [[.06, .5, 86, 11, 0], [.5, .36, 70, 9, 0], [.93, .56, 92, 12, 0], [.3, .73, 80, 9, 1], [.72, .76, 96, 9, 1], [.78, .22, 60, 8, 0], [.2, .24, 54, 7, 0]])
+      cloud(W * fx, horizon * fy, w * k, h * k, low ? P.cloudLow : P.cloud);
+
+    // Hills
+    const ridge = (base, amp, step, fill, sharp) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.moveTo(-60, horizon + 40);
+      let x = -60, y = base;
+      g.lineTo(x, y);
+      while (x < W + 60) {
+        const nx = x + step * (.7 + rnd() * .6), ny = base - amp * rnd();
+        if (sharp) {
+          g.lineTo((x + nx) / 2, Math.min(y, ny) - amp * (.3 + rnd() * .5));
+          g.lineTo(nx, ny);
+        } else g.quadraticCurveTo((x + nx) / 2, Math.min(y, ny) - amp * .6, nx, ny);
+        x = nx;
+        y = ny;
+      }
+      g.lineTo(x, horizon + 40);
+      g.fill();
+    };
+    ridge(horizon - 30 * k, 30 * k, 92 * k, P.far, true);
+    ridge(horizon - 15 * k, 18 * k, 120 * k, P.mid, false);
+
+    castle(g, W / 2, horizon - 10 * k, k * L.castle, P, lightLeft, flags);
+
+    // Tree line
+    for (let x = -20; x < W + 20; x += (11 + rnd() * 10) * k) {
+      const r = (8 + rnd() * 9) * k, y = horizon - (1 + rnd() * 4) * k;
+      g.fillStyle = P.near;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.fill();
+      g.fillStyle = P.nearLit;
+      g.beginPath();
+      g.arc(x + (lightLeft ? -1 : 1) * r * .24, y - r * .3, r * .56, 0, TAU);
+      g.fill();
+    }
+    g.fillStyle = P.near;
+    g.fillRect(0, horizon - 2 * k, W, 50 * k);
+
+    for (const [fx, s] of L.tents) tent(g, W * fx, horizon + 3 * k, k * s, P, lightLeft, flags, side);
+
+    /* ----- The crowd, in three rows that can jump on their own ----- */
+    const ch = 46 * k, crowd = [0, 1, 2].map(row => {
+      const c = canvas(W * dpr, ch * dpr), q = c.getContext('2d');
+      q.scale(dpr, dpr);
+      for (let x = -8 * k + row * 7 * k; x < W + 12 * k; x += (19 + rnd() * 5) * k) {
+        const r = (6.2 + rnd() * 1.8) * k, y = ch - (15 + rnd() * 5 + (2 - row) * 5) * k, h = rnd();
+        q.fillStyle = P.crowd[row];
+        q.beginPath();
+        q.ellipse(x, y + r * 2.6, r * 1.7, r * 2, 0, 0, TAU);
+        q.fill();
+        q.beginPath();
+        q.arc(x, y, r, 0, TAU);
+        q.fill();
+        if (h < .34) {
+          q.fillStyle = P.hat[Math.floor(rnd() * 3)];
+          q.beginPath();
+          q.arc(x, y - r * .18, r * 1.06, Math.PI, 0);
+          q.fill();
+          q.fillRect(x - r * 1.4, y - r * .34, r * 2.8, r * .3);
+        } else {
+          q.strokeStyle = P.rim;
+          q.lineWidth = 1.3 * k;
+          q.beginPath();
+          q.arc(x, y, r - .6 * k, lightLeft ? Math.PI * 1.02 : Math.PI * 1.5, lightLeft ? Math.PI * 1.5 : Math.PI * 1.98);
+          q.stroke();
+        }
+        if (h > .84) {
+          q.strokeStyle = P.crowd[row];
+          q.lineWidth = 3.4 * k;
+          q.lineCap = 'round';
+          q.beginPath();
+          q.moveTo(x + r, y + r * 1.8);
+          q.lineTo(x + r * 1.9, y - r * 1.3);
+          q.stroke();
+        }
+      }
+      return c;
+    });
+
+    /* ----- In front of the crowd: fence and field ----- */
+    const top = horizon - 14 * k;
+    const front = canvas(W * dpr, (H - top) * dpr);
+    g = front.getContext('2d');
+    g.scale(dpr, dpr);
+    g.translate(0, -top);
+    g.lineJoin = g.lineCap = 'round';
+    const field = horizon + 13 * k;
+    grad = g.createLinearGradient(0, field, 0, H);
+    grad.addColorStop(0, P.floor[0]);
+    grad.addColorStop(.62, P.floor[1]);
+    g.fillStyle = grad;
+    g.fillRect(0, field, W, H - field);
+
+    // Trodden sand
+    for (let i = 0; i < 64; i++) {
+      const y = field + Math.pow(rnd(), 1.5) * (H - field), f = (y - field) / (H - field);
+      g.fillStyle = rnd() < .55 ? P.light : P.dark;
+      g.globalAlpha = 1 - f * .62;
+      g.beginPath();
+      g.ellipse(rnd() * W, y, (12 + rnd() * 44) * k * (.6 + f), (1.6 + rnd() * 3.6) * k * (.6 + f), 0, 0, TAU);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    // Chalk ring where the duel is decided
+    const d = L.dial;
+    g.strokeStyle = P.chalk;
+    if (d.y - d.r * 1.31 > field + 6) for (const [m, w] of [[1.2, 3], [1.31, 1.4]]) {
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(d.x, d.y, d.r * m, 0, TAU);
+      g.stroke();
+    }
+    // Pebbles and tufts
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * W, y = ground + (8 + rnd() * 90) * k, r = (1.2 + rnd() * 2.4) * k;
+      if (Math.hypot(x - d.x, y - d.y) < d.r * 1.36 || y > H) continue;
+      g.fillStyle = P.dark;
+      g.beginPath();
+      g.ellipse(x + r * .5, y + r * .6, r * 1.7, r * .8, 0, 0, TAU);
+      g.fill();
+      g.fillStyle = P.floor[0];
+      g.beginPath();
+      g.ellipse(x, y, r * 1.3, r * .9, 0, 0, TAU);
+      g.fill();
+    }
+
+    fence(g, W, horizon, k, P, lightLeft, side);
+
+    // Darker toward the edges, so that words on top stay readable
+    grad = g.createLinearGradient(0, H * .7, 0, H);
+    grad.addColorStop(0, 'rgba(16,10,26,0)');
+    grad.addColorStop(1, 'rgba(16,10,26,.5)');
+    g.fillStyle = grad;
+    g.fillRect(0, H * .7, W, H * .3);
+    g = back.getContext('2d');
+    grad = g.createLinearGradient(0, 0, 0, 130);
+    grad.addColorStop(0, 'rgba(12,8,24,.5)');
+    grad.addColorStop(1, 'rgba(12,8,24,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, 130);
+
+    return { back, crowd, front, flags, top, crowdY: horizon - 34 * k, crowdH: ch };
+  }
+
+  function castle(g, x0, y0, s, P, lightLeft, flags) {
+    g.save();
+    g.translate(x0, y0);
+    g.scale(s, s);
+    const tower = (x, w, h, roof) => {
+      const l = x - w / 2;
+      g.fillStyle = P.wall;
+      g.fillRect(l, -h, w, h + 14);
+      g.fillStyle = P.lit;
+      g.fillRect(lightLeft ? l : l + w * .66, -h, w * .34, h + 14);
+      g.fillStyle = P.dim;
+      g.fillRect(lightLeft ? l + w * .74 : l, -h, w * .26, h + 14);
+      // The parapet
+      const pw = w + 6, pl = x - pw / 2, n = Math.max(3, Math.round(pw / 8) | 1);
+      g.fillStyle = P.wall;
+      g.fillRect(pl, -h - 5, pw, 6);
+      for (let i = 0; i < n; i += 2) {
+        g.fillStyle = (lightLeft ? i < n * .3 : i > n * .6) ? P.lit : P.wall;
+        g.fillRect(pl + i * pw / n, -h - 10, pw / n, 6);
+      }
+      if (roof) {
+        g.fillStyle = P.roof;
+        g.beginPath();
+        g.moveTo(x - w * .56, -h - 8);
+        g.lineTo(x, -h - 8 - roof);
+        g.lineTo(x + w * .56, -h - 8);
+        g.fill();
+        g.fillStyle = P.roofLit;
+        g.beginPath();
+        g.moveTo(x + (lightLeft ? -1 : 1) * w * .56, -h - 8);
+        g.lineTo(x, -h - 8 - roof);
+        g.lineTo(x + (lightLeft ? -1 : 1) * w * .1, -h - 8);
+        g.fill();
+        flags.push({ x: x0 + x * s, y: y0 + (-h - 8 - roof) * s, w: 17 * s, h: 9 * s, pole: 13 * s, fill: P.cloth[0] });
+      }
+      g.fillStyle = P.window;
+      for (let y = -h + 12; y < -14; y += 21) {
+        g.beginPath();
+        g.moveTo(x - 1.9, y + 7);
+        g.lineTo(x - 1.9, y + 1.6);
+        g.quadraticCurveTo(x, y - 2, x + 1.9, y + 1.6);
+        g.lineTo(x + 1.9, y + 7);
+        g.fill();
+      }
+    };
+    tower(-54, 17, 82, 32);
+    tower(52, 17, 74, 30);
+    tower(0, 46, 78, 0);
+    tower(-14, 16, 108, 34);
+    tower(18, 13, 96, 28);
+    // Front wall
+    g.fillStyle = P.wall;
+    g.fillRect(-92, -38, 184, 54);
+    g.fillStyle = P.dim;
+    g.fillRect(-92, -8, 184, 24);
+    for (let i = -92; i < 90; i += 12) {
+      g.fillStyle = P.wall;
+      g.fillRect(i, -45, 7, 8);
+      g.fillStyle = P.lit;
+      g.fillRect(i, -45, 7, 2);
+    }
+    tower(-92, 25, 56, 30);
+    tower(92, 25, 50, 30);
+    g.fillStyle = P.roof;
+    g.beginPath();
+    g.moveTo(-13, 16);
+    g.lineTo(-13, -14);
+    g.quadraticCurveTo(0, -31, 13, -14);
+    g.lineTo(13, 16);
+    g.fill();
+    g.restore();
+  }
+
+  function tent(g, x0, y0, s, P, lightLeft, flags, side) {
+    g.save();
+    g.translate(x0, y0);
+    g.scale(s, s);
+    const n = 6, w = 46, top = -104, eave = -58;
+    const X = (i, half) => -half + i * 2 * half / n;
+    for (let i = 0; i < n; i++) {                      // walls
+      g.fillStyle = (lightLeft ? i > 2 : i < 3) ? P.clothLow[i % 2] : P.cloth[i % 2];
+      g.beginPath();
+      g.moveTo(X(i, w * .86), eave);
+      g.lineTo(X(i + 1, w * .86), eave);
+      g.lineTo(X(i + 1, w), 4);
+      g.lineTo(X(i, w), 4);
+      g.fill();
+    }
+    for (let i = 0; i < n; i++) {                      // roof
+      g.fillStyle = (lightLeft ? i > 2 : i < 3) ? P.clothLow[i % 2] : P.cloth[i % 2];
+      g.beginPath();
+      g.moveTo(0, top);
+      g.quadraticCurveTo(X(i, w * .34), eave - 18, X(i, w * 1.08), eave);
+      const m = X(i + .5, w * 1.08);
+      g.quadraticCurveTo(m, eave + 15, X(i + 1, w * 1.08), eave);
+      g.quadraticCurveTo(X(i + 1, w * .34), eave - 18, 0, top);
+      g.fill();
+    }
+    g.strokeStyle = P.dim;                             // door
+    g.fillStyle = P.roof;
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(-3, eave + 12);
+    g.quadraticCurveTo(-5, -18, -15, 4);
+    g.lineTo(13, 4);
+    g.quadraticCurveTo(3, -18, 3, eave + 12);
+    g.fill();
+    if (side === 'red') sun(g, 0, eave - 13, 4.2, P.window);
+    else crescent(g, 0, eave - 13, 5.4, '#ffffff');
+    g.restore();
+    flags.push({ x: x0, y: y0 + top * s, w: 27 * s, h: 14 * s, pole: 18 * s, fill: P.cloth[1] });
+  }
+
+  function fence(g, W, horizon, k, P, lightLeft, side) {
+    const rail = horizon - 6 * k, foot = horizon + 17 * k, step = 44 * k;
+    g.fillStyle = P.dark;
+    g.fillRect(0, foot - 1 * k, W, 8 * k);
+    g.fillStyle = P.wood;
+    g.fillRect(0, rail, W, foot - rail);
+    let i = 0;
+    for (let x = W / 2 - Math.ceil(W / 2 / step) * step; x < W + step; x += step, i++) {
+      const c = i % 2;
+      g.beginPath();
+      g.moveTo(x + 5 * k, rail + 1 * k);
+      g.lineTo(x + step - 5 * k, rail + 1 * k);
+      g.lineTo(x + step - 5 * k, foot - 7 * k);
+      g.lineTo(x + step / 2, foot - .5 * k);
+      g.lineTo(x + 5 * k, foot - 7 * k);
+      g.closePath();
+      g.fillStyle = P.cloth[c];
+      g.fill();
+      g.save();
+      g.clip();
+      g.fillStyle = P.clothLow[c];
+      g.fillRect(lightLeft ? x + step / 2 : x, rail, step / 2, foot - rail);
+      g.restore();
+      const ex = x + step / 2, ey = rail + 9 * k, fill = c ? P.clothLow[0] : P.cloth[1];
+      if (side === 'red') sun(g, ex, ey, 3.7 * k, fill);
+      else crescent(g, ex, ey, 4.8 * k, fill);
+      g.fillStyle = P.wood;
+      g.fillRect(x - 3 * k, rail - 5 * k, 6 * k, foot - rail + 7 * k);
+      g.fillStyle = P.woodLit;
+      g.fillRect(x + (lightLeft ? -3 : 1) * k, rail - 5 * k, 2 * k, foot - rail + 7 * k);
+    }
+    g.fillStyle = P.wood;
+    g.fillRect(0, rail - 2 * k, W, 5 * k);
+    g.fillStyle = P.woodLit;
+    g.fillRect(0, rail - 2 * k, W, 1.8 * k);
+  }
+
+  // Flags are drawn live, so that they can fly.
+  function drawFlags(g, world, t) {
+    for (let n = 0; n < world.flags.length; n++) {
+      const f = world.flags[n], y = f.y - f.pole;
+      g.strokeStyle = INK;
+      g.lineWidth = Math.max(1, f.h * .12);
+      g.beginPath();
+      g.moveTo(f.x, f.y + 2);
+      g.lineTo(f.x, y - 1);
+      g.stroke();
+      const wave = u => Math.sin(t * 5 + n * 1.9 - u * 4.4) * f.h * .2 * u;
+      g.beginPath();
+      g.moveTo(f.x, y);
+      for (let i = 1; i <= 5; i++) g.lineTo(f.x + f.w * i / 5, y + f.h * .42 * i / 5 + wave(i / 5));
+      for (let i = 4; i >= 0; i--) g.lineTo(f.x + f.w * i / 5, y + f.h * (1 - .5 * i / 5) + wave(i / 5));
+      g.fillStyle = f.fill;
+      g.fill();
+    }
+  }
+
+  Object.assign(KB, { paintWorld, drawFlags, SKY });
+})();
+</script>
+<script>
+// ===== scene.js =====
+/* The scene: the arena, both knights, the swords that hang in the air between
+   turns, and every blow. Runs on its own clock, so it can freeze on an impact,
+   go slow for the last blow, or replay a missed turn faster. */
+
+(function () {
+  'use strict';
+
+  const KB = window.KB;
+  const { Knight, POSES, TEAM, STEEL, INK, RAD, TAU, lerp, clamp, sprite, put, drawSword } = KB;
+  const other = window.Rules.other;
+  const DISPLAY = '"Grenze Gotisch", Palatino, "Palatino Linotype", Georgia, serif';
+  const CRIT = '#aef05f';
+
+  const ease = {
+    line: t => t,
+    in2: t => t * t,
+    in3: t => t * t * t,
+    out3: t => 1 - Math.pow(1 - t, 3),
+    out5: t => 1 - Math.pow(1 - t, 5),
+    io: t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+    back: t => 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2),
+    fall: t => {                                 // drops, then two small bounces
+      if (t < .62) return Math.pow(t / .62, 2.2);
+      if (t < .84) return 1 - .07 * Math.sin((t - .62) / .22 * Math.PI);
+      return 1 - .02 * Math.sin((t - .84) / .16 * Math.PI);
+    }
+  };
+
+  class Scene {
+    // Two layers: the field only changes when the dividing line or the crowd moves,
+    // so it is left alone the rest of the time. Knights and sparks are on top.
+    constructor(arena, field, canvas) {
+      this.arena = arena;
+      this.under = field;
+      this.canvas = canvas;
+      this.f = field.getContext('2d', { alpha: false });
+      this.g = canvas.getContext('2d');
+      this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.knights = { red: new Knight('red'), blue: new Knight('blue') };
+      this.time = 0;
+      this.rate = 1;             // replay speed
+      this.slow = 1;             // slow motion
+      this.frozen = 0;
+      this.timers = [];
+      this.tweens = [];
+      this.fx = [];
+      this.volley = [];          // swords in the air
+      this.motes = [];
+      this.seam = 0;             // how far the red field reaches past the middle
+      this.shake = 0;
+      this.zoom = 0;
+      this.zoomAt = [0, 0];
+      this.cheer = 0;
+      this.confetti = 0;
+      this.sound = () => {};
+      this.onHurt = () => {};
+    }
+
+    /* ---------- Layout ---------- */
+
+    layout(W, H, dpr, fieldDpr = dpr) {
+      // Tall screens put the dial under the knights, wide or short ones put it between them
+      const D0 = Math.min(W * .8, H * .405, 430), above = H - 62 - D0 - 56;
+      const wide = (W >= 640 && W > H * 1.12) || (above - 92) / 212 < .6 * W / 366;
+      let dial, ground, k, x, castle, tents;
+      if (wide) {
+        const small = W < 640;
+        const D = Math.min(H * .52, W * (small ? .44 : .36), 430), foot = Math.max(46, H * .085);
+        dial = { x: W / 2, y: H - foot - D / 2, r: D / 2 };
+        ground = H * .79;
+        k = Math.min((ground - 86) / 205, W / 640, 2.3);
+        x = small ? { red: W * .15, blue: W * .85 } : { red: W * .2, blue: W * .8 };
+        castle = 1.02;
+        tents = [[.03, .95], [.36, .6], [.64, .6], [.97, .95]];
+      } else {
+        dial = { x: W / 2, y: H - 62 - D0 / 2, r: D0 / 2 };
+        ground = above;
+        k = Math.min((ground - 92) / 212, W / 366);
+        x = { red: W * .255, blue: W * .745 };
+        const m = Math.max(0, W / (366 * k) - 1);        // a wide pane: bring them closer
+        x.red += m * W * .05;
+        x.blue -= m * W * .05;
+        castle = W / k > 520 ? 1.15 : .84;
+        tents = [[-.01, .86], [1.01, .86]];
+      }
+      this.L = { W, H, dpr, ground, k, x, disc: Math.min(92 * k, W * .25), castle, tents, dial, wide, lunge: wide ? .55 : clamp(((x.blue - x.red) / k - 180) / 60, .08, 1) };
+      this.canvas.width = Math.round(W * dpr);
+      this.canvas.height = Math.round(H * dpr);
+      this.under.width = Math.round(W * fieldDpr);
+      this.under.height = Math.round(H * fieldDpr);
+      this.fieldDpr = fieldDpr;
+      const paint = { ...this.L, dpr: fieldDpr };
+      this.world = { red: KB.paintWorld('red', paint), blue: KB.paintWorld('blue', paint) };
+      this.stale = true;
+      for (const s of ['red', 'blue']) {
+        const n = this.knights[s];
+        n.build(Math.min(5, k * dpr * 1.15));
+        n.X = x[s];
+        n.Y = ground;
+        n.S = k;
+        n.cape.p = n.plume.p = null;
+      }
+      const q = Math.min(4, k * dpr * .8);
+      this.blades = {};
+      for (const s of ['red', 'blue']) {
+        this.blades[s] = sprite(48, 130, 24, 104, q, g => drawSword(g, s));
+        this.blades[s + 'c'] = sprite(70, 160, 35, 122, q, g => {
+          g.save();                                       // a crit glows light green
+          g.strokeStyle = CRIT;
+          g.lineJoin = 'round';
+          for (const [w, a] of [[24, .16], [17, .26], [11, .9]]) {
+            g.globalAlpha = a;
+            g.lineWidth = w;
+            g.stroke(new Path2D('M0-104L6.6-91L5.8-13L18-17L19-10L4-7L4 14L-4 14L-4-7L-19-10L-18-17L-5.8-13L-6.6-91Z'));
+          }
+          g.restore();
+          drawSword(g, s, true);
+        });
+      }
+      if (!this.motes.length) for (let i = 0; i < 26; i++) this.motes.push({ u: Math.random(), v: Math.random(), s: .5 + Math.random(), p: Math.random() * TAU });
+      this.volley.forEach((v, i) => this.slot(v, i, true));
+      return this.L;
+    }
+
+    /* ---------- Clock ---------- */
+
+    wait(ms) {
+      return new Promise(done => this.timers.push({ at: this.time + ms / 1000, done }));
+    }
+    tween(o, to, ms, e = ease.out3) {
+      const keys = Object.keys(to);
+      this.tweens = this.tweens.filter(t => t.o !== o || !keys.some(q => q in t.to));
+      this.tweens.push({ o, to, from: Object.fromEntries(keys.map(q => [q, o[q]])), t: 0, d: ms / 1000, e });
+      return this.wait(ms);
+    }
+    // A strike only hurts once it is defended, so swings stop short of the other knight.
+    pose(side, name, ms = 260, e = ease.out3) {
+      const to = { ...POSES[name] };
+      if (to.x > 10) {
+        const x = to.x * this.L.lunge;
+        to.fb += (to.x - x) * .6;
+        to.x = x;
+      }
+      return this.tween(this.knights[side].pose, to, this.calm ? Math.max(ms, 160) : ms, e);
+    }
+    mood(side, m) {
+      this.knights[side].mood = m;
+    }
+    freeze(ms) {
+      if (!this.calm) this.frozen = Math.max(this.frozen, ms / 1000);
+    }
+    bump(amount, x, y, zoom = 0) {
+      if (this.calm) return;
+      this.shake = Math.max(this.shake, amount);
+      if (zoom) {
+        this.zoom = Math.max(this.zoom, zoom);
+        this.zoomAt = [x, y];
+      }
+    }
+
+    update(real) {
+      real = Math.min(real, .05);
+      this.shake *= Math.pow(.0009, real);
+      if (this.shake < .2) this.shake = 0;
+      this.zoom *= Math.pow(.004, real);
+      let dt = real * this.rate * this.slow;
+      if (this.frozen > 0) {
+        this.frozen -= real;
+        dt = 0;
+      }
+      this.time += dt;
+      this.cheer = Math.max(0, this.cheer - dt * .8);
+
+      for (const t of this.tweens) {
+        t.t = Math.min(1, t.t + dt / t.d);
+        const f = t.e(t.t);
+        for (const q in t.to) t.o[q] = lerp(t.from[q], t.to[q], f);
+      }
+      if (this.tweens.some(t => t.t >= 1)) this.tweens = this.tweens.filter(t => t.t < 1);
+
+      this.knights.red.update(dt);
+      this.knights.blue.update(dt);
+
+      for (const v of this.volley) {
+        if (v.free) continue;
+        // Springs toward its place in the fan
+        const s = Math.min(1, dt * (v.quick || 9));
+        v.x += (v.tx - v.x) * s;
+        v.y += (v.ty - v.y) * s;
+        v.r += (v.tr - v.r) * Math.min(1, dt * 10);
+      }
+
+      if (this.confetti > 0 && dt) {
+        this.confetti -= dt;
+        const { W } = this.L;
+        for (let i = 0; i < 2; i++) this.fx.push({
+          kind: 'paper', x: Math.random() * W, y: -12, vx: (Math.random() - .5) * 40, vy: 90 + Math.random() * 90,
+          g: 12, r: Math.random() * TAU, vr: (Math.random() - .5) * 9, s: 5 + Math.random() * 5, t: 0, d: 5,
+          c: this.paper[Math.floor(Math.random() * this.paper.length)]
+        });
+      }
+      if (!dt) for (const n of [this.knights.red, this.knights.blue]) n.flash = Math.max(0, n.flash - real * 5);
+      for (const f of this.fx) {
+        if (f.kind === 'number' && !dt) {
+          f.t += real;
+          continue;
+        }
+        f.t += dt;
+        if (f.vx !== undefined) {
+          f.vy += (f.g || 0) * dt;
+          if (f.drag) {
+            const q = Math.pow(f.drag, dt * 60);
+            f.vx *= q;
+            f.vy *= q;
+          }
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.r += (f.vr || 0) * dt;
+        }
+      }
+      if (this.fx.length) this.fx = this.fx.filter(f => f.t < f.d);
+
+      if (this.timers.length) {
+        const due = this.timers.filter(t => t.at <= this.time + 1e-6);
+        if (due.length) {
+          this.timers = this.timers.filter(t => t.at > this.time + 1e-6);
+          due.forEach(t => t.done());
+        }
+      }
+    }
+
+    /* ---------- Swords in the air ----------
+       A landed strike gathers above its knight. When the turn is sent, the whole
+       fan crosses the field and points at the knight who has to defend. */
+
+    slot(v, i, now) {
+      const { k, x, ground } = this.L, n = this.volley.length;
+      const rings = [5, 6, 7, 8, 9];
+      let ring = 0, first = 0;
+      while (i >= first + rings[ring] && ring < rings.length - 1) first += rings[ring++];
+      const count = Math.min(rings[ring], n - first), at = i - first;
+      const around = v.sent ? other(v.from) : v.from;
+      const toward = (x[other(around)] - x[around]) > 0 ? 1 : -1;
+      const { wide } = this.L, gap = Math.min(wide ? 15.5 : 14, (wide ? 74 : 62) / Math.max(1, count - 1));
+      const a = (v.sent ? (wide ? 58 : 73) : (wide ? 62 : 74)) + (at - (count - 1) / 2) * gap + (ring % 2 ? gap / 2 : 0);
+      const reach = (v.sent ? 124 : 122) + ring * 27;
+      const c = Math.cos(a * RAD), s = Math.sin(a * RAD);
+      v.tx = x[around] + toward * c * reach * k;
+      v.ty = ground - 80 * k - s * reach * k * .96;
+      v.tr = Math.atan2(toward * c, s) / RAD + (v.sent ? 180 * -toward : 0);
+      v.a = a;
+      if (now) {
+        v.x = v.tx;
+        v.y = v.ty;
+        v.r = v.tr;
+      }
+    }
+
+    // Puts a set of strikes in place at once, when a saved duel is opened.
+    setVolley(strikes, from, sent) {
+      this.volley = strikes.map(d => ({ crit: d > 50, from, sent, x: 0, y: 0, r: 0, alpha: 1, size: .5, p: Math.random() * TAU }));
+      this.volley.forEach((v, i) => this.slot(v, i, true));
+    }
+
+    launch(side, crit) {
+      const n = this.knights[side], tip = n.tip ? n.tip[0] : [n.X, n.Y - 100];
+      const v = { crit, from: side, sent: false, x: tip[0], y: tip[1], r: 90 * n.dir, alpha: 1, size: .5, p: Math.random() * TAU, quick: 11 };
+      this.volley.push(v);
+      this.volley.forEach((q, i) => this.slot(q, i));
+      v.r = v.tr - 400 * n.dir;
+    }
+
+    /* ---------- What each letter looks like ---------- */
+
+    turnTo(side, ms = 760) {
+      this.tween(this, { seam: side ? (side === 'red' ? .085 : -.085) : 0 }, this.calm ? 1 : ms, ease.io);
+    }
+
+    async strike(side, crit, step = 0) {
+      const n = this.knights[side], { k } = this.L;
+      this.mood(side, 'fierce');
+      if (crit) {
+        this.sound('leap');
+        await this.pose(side, 'leap', 170, ease.out3);
+        this.sound('crit', step);
+        this.arc(n, this.L.wide ? 150 : 124, -100, 142, CRIT, .34, 32);
+        this.arc(n, this.L.wide ? 118 : 98, -70, 134, '#ffffff', .28, 18);
+        await this.pose(side, 'crash', 105, ease.in2);
+        this.freeze(70);
+        this.bump(9, n.X + n.dir * 90 * k, n.Y, .05);
+        this.cheer = 1;
+        const at = n.tip ? n.tip[0] : [n.X + n.dir * 90 * k, n.Y];
+        this.dust(at[0], n.Y, 12);
+        this.ring(at[0], at[1], 62 * k, CRIT);
+        this.launch(side, true);
+        await this.wait(190);
+        await this.pose(side, 'ready', 260);
+      } else {
+        this.sound('slash', step);
+        this.arc(n, this.L.wide ? 128 : 112, -66, 122, '#ffffff', .26, 20);
+        await this.pose(side, 'slash', 105, ease.out3);
+        this.freeze(26);
+        this.bump(3);
+        this.launch(side, false);
+        await this.wait(110);
+        await this.pose(side, 'ready', 230);
+      }
+    }
+
+    // A missed attack: he stumbles, and everything he landed is sent across.
+    async whiff(side, sent) {
+      const n = this.knights[side], { k } = this.L;
+      this.sound('miss');
+      this.arc(n, 106, -50, 146, 'rgba(255,255,255,.5)', .24, 9);
+      await this.pose(side, 'whiff', 150, ease.in2);
+      this.mood(side, 'hurt');
+      const tip = n.tip ? n.tip[0] : [n.X, n.Y];
+      this.dust(tip[0], n.Y, 9);
+      this.sparks(tip[0], n.Y - 3 * k, 6, -90, STEEL.hi);
+      this.bump(3);
+      await this.wait(300);
+      this.pose(side, 'slump', 320);
+      await this.wait(180);
+      if (sent) {
+        this.sound('send');
+        this.volley.forEach((v, i) => {
+          this.wait(i * 45).then(() => {
+            v.sent = true;
+            v.quick = 6.5;
+            this.slot(v, i);
+          });
+        });
+        await this.wait(this.volley.length * 45 + 330);
+      }
+      this.mood(side, 'calm');
+      this.pose(side, 'idle', 420);
+    }
+
+    async fly(v, x, y, ms, e) {
+      v.free = true;
+      const dx = x - v.x, dy = y - v.y;
+      v.r = Math.atan2(dx, -dy) / RAD;
+      const tip = 50 * this.L.k, m = Math.hypot(dx, dy) || 1;
+      this.streak(v.x, v.y, x, y, v.crit ? CRIT : '#ffffff');
+      await this.tween(v, { x: x - dx / m * tip, y: y - dy / m * tip }, ms, e || ease.in2);
+    }
+    drop(v) {
+      this.volley = this.volley.filter(q => q !== v);
+    }
+
+    // r comes from Rules.step: which strike, who is defending, what it cost.
+    async defend(r) {
+      const me = r.side, foe = r.foe, n = this.knights[me], a = this.knights[foe], { k } = this.L;
+      const v = this.volley.find(q => !q.free);
+      if (!v) return this.onHurt(r);
+      const big = v.crit;
+
+      // Pull back, then strike
+      const back = this.tween(v, { tx: v.tx + (v.tx - n.X) * .12, ty: v.ty - 12 * k }, 110);
+      this.sound('draw');
+      await back;
+
+      if (r.letter === 's') {
+        const p = n.chest();
+        this.sound('fly');
+        await this.fly(v, p[0], p[1], 125);
+        this.sound(big ? 'struckBig' : 'struck');
+        this.drop(v);
+        this.hurt(n, me, p, r);
+        if (r.over) return this.finish(me);
+        await this.wait(330);
+        this.mood(me, 'calm');
+        await this.pose(me, 'guard', 300);
+      } else if (r.letter === 'b') {
+        this.sound('fly');
+        this.wait(55).then(() => this.pose(me, 'block', 70));
+        await this.fly(v, n.X + n.dir * 48 * k, n.Y - 108 * k, 125);
+        const p = [v.x, v.y];
+        this.sound('block');
+        this.freeze(48);
+        this.bump(big ? 6 : 4);
+        const q = [n.X + n.dir * 50 * k, n.Y - 106 * k];
+        this.star(q[0], q[1], (big ? 46 : 36) * k, '#ffffff');
+        this.sparks(q[0], q[1], big ? 20 : 13, n.dir > 0 ? 70 : -70, '#ffe08a');
+        // It glances off and spins away
+        v.x = p[0];
+        v.y = p[1];
+        this.tween(v, { x: p[0] + n.dir * 74 * k, y: p[1] - 120 * k, r: v.r + 620 * n.dir, alpha: 0 }, 430, ease.out3).then(() => this.drop(v));
+        this.tween(n.pose, { x: -17 }, 90, ease.out3);
+        await this.wait(150);
+        await this.pose(me, 'guard', 230);
+      } else {
+        this.sound('fly');
+        this.wait(50).then(() => this.pose(me, 'bash', 75));
+        await this.fly(v, n.X + n.dir * 52 * k, n.Y - 112 * k, 125);
+        const q = [n.X + n.dir * 56 * k, n.Y - 112 * k];
+        this.sound('deflect');
+        this.freeze(85);
+        this.bump(7, q[0], q[1], .04);
+        this.cheer = 1;
+        this.star(q[0], q[1], 52 * k, CRIT);
+        this.ring(q[0], q[1], 84 * k, CRIT);
+        this.sparks(q[0], q[1], 18, n.dir > 0 ? 80 : -80, CRIT);
+        this.mood(me, 'fierce');
+        await this.wait(20);
+        const p = a.chest();
+        await this.fly(v, p[0], p[1], 190, ease.line);
+        this.sound(big ? 'struckBig' : 'struck');
+        this.drop(v);
+        this.hurt(a, foe, p, r);
+        if (r.over) return this.finish(foe);
+        await this.wait(300);
+        this.mood(me, 'calm');
+        this.pose(me, 'guard', 260);
+        this.mood(foe, 'calm');
+        await this.pose(foe, 'idle', 320);
+      }
+    }
+
+    hurt(n, side, p, r) {
+      const { k } = this.L, big = r.damage > 50;
+      n.flash = 1;
+      this.mood(side, 'hurt');
+      this.pose(side, 'hurt', 75, ease.out3);
+      this.freeze(big ? 105 : 70);
+      this.bump(big ? 13 : 9, p[0], p[1], big ? .06 : .035);
+      this.star(p[0], p[1], (big ? 62 : 48) * k, big ? CRIT : '#ffffff');
+      this.sparks(p[0], p[1], big ? 22 : 14, n.dir > 0 ? -70 : 70, big ? CRIT : '#ffffff');
+      this.shards(p[0], p[1], big ? 12 : 8, -n.dir);
+      this.fx.push({ kind: 'number', x: p[0], y: p[1] - 62 * k, vx: -n.dir * 12, vy: -70, g: 40, r: 0, t: 0, d: 1.1, text: '−' + r.damage, big });
+      this.onHurt(r);
+    }
+
+    // The last blow
+    async finish(loser) {
+      const winner = other(loser), n = this.knights[loser], { k } = this.L;
+      this.over = loser;
+      this.rate = 1;                               // the fall is never sped up, not even in a replay
+      this.slow = this.calm ? 1 : .32;
+      await this.wait(260);
+      this.slow = 1;
+      this.volley.forEach(v => this.tween(v, { alpha: 0, ty: v.ty - 40 * k }, 420));
+      this.pose(winner, 'idle', 300);
+      this.tween(this.knights[winner], { X: this.fallX(winner) }, 460, ease.io);
+      this.tween(n, { X: this.fallX(loser) }, 460, ease.io);
+      await this.pose(loser, 'kneel', 460, ease.io);
+      await this.wait(420);
+      this.mood(loser, 'out');
+      this.wait(330).then(() => {
+        this.sound('fallen');
+        this.dust(n.X - n.dir * 80 * k, n.Y, 18);
+        this.bump(8);
+      });
+      await this.pose(loser, 'fallen', 640, ease.fall);
+      this.volley = [];
+      this.sound('win');
+      this.crown(winner);
+      await this.wait(1100);
+    }
+
+    // Room for one to fall and the other to celebrate
+    fallX(side) {
+      const { W, x, k } = this.L;
+      if (side !== this.over) return side === 'red' ? Math.min(x.red, W - 246 * k) : Math.max(x.blue, 246 * k);
+      return side === 'red' ? Math.max(x.red, 192 * k) : Math.min(x.blue, W - 192 * k);
+    }
+
+    // The winner's sky takes the whole field.
+    crown(winner, now) {
+      this.paper = winner === 'red' ? ['#f5c851', '#ff7040', '#fff3c4', '#d6303b'] : ['#ffffff', '#86c8ff', '#eaf0fc', '#2d62d6'];
+      this.mood(winner, 'glad');
+      const to = { seam: winner === 'red' ? .72 : -.72 };
+      if (now || this.calm) this.seam = to.seam;
+      else this.tween(this, to, 1150, ease.io);
+      if (now) Object.assign(this.knights[winner].pose, POSES.win);
+      else this.pose(winner, 'win', 420, ease.back);
+      this.cheer = 3.4;
+      if (!this.calm) this.confetti = now ? 0 : 3.2;
+    }
+
+    // Puts everything where it belongs for a duel state, with no animation.
+    place(s) {
+      const down = this.over;
+      this.tweens = [];
+      this.fx = [];
+      this.confetti = 0;
+      this.slow = 1;
+      for (const side of ['red', 'blue']) {
+        this.knights[side].flash = 0;
+        this.mood(side, 'calm');
+        Object.assign(this.knights[side].pose, POSES.idle);
+      }
+      this.volley = [];
+      this.over = s.phase === 'over' ? other(s.winner) : null;
+      if (this.L) this.stand();
+      if (s.phase === 'over') {
+        Object.assign(this.knights[other(s.winner)].pose, POSES.fallen);
+        this.mood(other(s.winner), 'out');
+        this.crown(s.winner, true);
+        this.settle();
+        return;
+      }
+      if (s.phase === 'defend') {
+        this.setVolley(s.incoming.slice(s.at), other(s.turn), true);
+        Object.assign(this.knights[s.turn].pose, POSES.guard);
+      } else {
+        this.setVolley(s.landed, s.turn, false);
+        if (s.landed.length) Object.assign(this.knights[s.turn].pose, POSES.ready);
+      }
+      this.seam = s.turn === 'red' ? .085 : -.085;
+      if (down) this.settle();                     // back on his feet, with his cape in place
+    }
+
+    // Lets capes and plumes come to rest at once, so that a finished duel opens without anything still falling.
+    settle() {
+      for (const side of ['red', 'blue']) {
+        const n = this.knights[side];
+        n.cape.p = n.plume.p = null;
+        for (let i = 0; i < 90; i++) n.update(1 / 60);
+      }
+    }
+
+    // Title screen: blades crossed over the dividing line.
+    title() {
+      this.place(window.Rules.start('red'));
+      this.seam = 0;
+      this.crossed = true;
+      this.stand();
+    }
+    stand() {
+      if (!this.L) return;
+      const { W, x, k, wide } = this.L;
+      for (const side of ['red', 'blue']) {
+        const n = this.knights[side];
+        n.X = this.over ? this.fallX(side) : x[side];
+        if (!this.crossed) continue;
+        // On a wide screen the menu stands between them, so they keep apart
+        if (!wide) n.X = W / 2 - n.dir * Math.min(W / 2 - 62 * k, 86 * k);
+        Object.assign(n.pose, wide ? POSES.idle : POSES.cross);
+        this.mood(side, wide ? 'calm' : 'fierce');
+      }
+    }
+    async squareUp() {
+      if (!this.crossed) return;
+      this.crossed = false;
+      this.sound('draw');
+      const { x } = this.L;
+      for (const side of ['red', 'blue']) {
+        this.mood(side, 'calm');
+        this.pose(side, 'idle', 420);
+        this.tween(this.knights[side], { X: x[side] }, 460, ease.io);
+      }
+      await this.wait(470);
+    }
+
+    /* ---------- Sparks and such ---------- */
+
+    arc(n, r, a0, a1, c, d, w) {
+      const { k } = this.L;
+      this.fx.push({ kind: 'arc', n, x: n.X + n.dir * 24 * k, y: n.Y - 98 * k, r0: r * k, a0, a1, c, t: 0, d, w: w * k, dir: n.dir });
+    }
+    ring(x, y, r, c) {
+      this.fx.push({ kind: 'ring', x, y, r, c, t: 0, d: .42 });
+    }
+    star(x, y, s, c) {
+      this.fx.push({ kind: 'star', x, y, s, c, r: Math.random() * TAU, t: 0, d: .2 });
+    }
+    streak(x, y, x2, y2, c) {
+      if (!this.calm) this.fx.push({ kind: 'streak', x, y, x2, y2, c, t: 0, d: .26 });
+    }
+    sparks(x, y, n, dir, c) {
+      if (this.calm) n = Math.ceil(n / 3);
+      const { k } = this.L;
+      for (let i = 0; i < n; i++) {
+        const a = (dir + (Math.random() - .5) * 150) * RAD, v = (160 + Math.random() * 420) * k;
+        this.fx.push({ kind: 'spark', x, y, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, g: 900 * k, drag: .96, r: 0, c, t: 0, d: .24 + Math.random() * .32, s: (1.6 + Math.random() * 2) * k });
+      }
+    }
+    shards(x, y, n, side) {
+      if (this.calm) return;
+      const { k } = this.L;
+      for (let i = 0; i < n; i++) this.fx.push({
+        kind: 'shard', x, y, vx: (side * 90 + (Math.random() - .5) * 420) * k, vy: (-120 - Math.random() * 260) * k, g: 1100 * k,
+        r: Math.random() * TAU, vr: (Math.random() - .5) * 26, t: 0, d: .45 + Math.random() * .35, s: (4 + Math.random() * 7) * k
+      });
+    }
+    dust(x, y, n) {
+      if (this.calm) n = Math.ceil(n / 3);
+      const { k } = this.L;
+      for (let i = 0; i < n; i++) this.fx.push({
+        kind: 'dust', x: x + (Math.random() - .5) * 26 * k, y: y - Math.random() * 5 * k, vx: (Math.random() - .5) * 150 * k, vy: -Math.random() * 60 * k,
+        drag: .93, g: 0, r: 0, t: 0, d: .4 + Math.random() * .4, s: (6 + Math.random() * 11) * k
+      });
+    }
+
+    /* ---------- Drawing ---------- */
+
+    // The line between the two skies: red is left of it.
+    seamAt() {
+      const { W, H, ground } = this.L, slant = .13, top = W * (.5 + this.seam) + ground * slant;
+      return { slant, top, low: top - H * slant };
+    }
+    clipTo(g, side) {
+      const { W, H } = this.L, { slant, top, low } = this.seamAt(), edge = side === 'red' ? -40 : W + 40;
+      g.beginPath();
+      g.moveTo(edge, -40);
+      g.lineTo(top + 40 * slant, -40);
+      g.lineTo(low - 40 * slant, H + 40);
+      g.lineTo(edge, H + 40);
+      g.clip();
+    }
+
+    paintField(t) {
+      const g = this.f, { W, H } = this.L, { top, low } = this.seamAt(), dpr = this.fieldDpr;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const side of ['blue', 'red']) {
+        if (side === 'blue' ? Math.min(top, low) >= W : Math.max(top, low) <= 0) continue;
+        const w = this.world[side], split = side === 'red' && Math.min(top, low) < W;
+        // Only the part of each picture that shows
+        const from = side === 'blue' ? Math.max(0, Math.floor(Math.min(top, low)) - 1) : 0;
+        const wide = side === 'red' ? Math.min(W, Math.ceil(Math.max(top, low)) + 1) : W - from;
+        const put = (c, y) => g.drawImage(c, from * dpr, 0, wide * dpr, c.height, from, y, wide, c.height / dpr);
+        g.save();
+        if (split) this.clipTo(g, 'red');
+        put(w.back, 0);
+        w.crowd.forEach((c, i) => put(c, w.crowdY - (this.calm ? 0 : Math.abs(Math.sin(t * (9 + i * 1.7) + i * 2.1)) * Math.min(1, this.cheer) * 11 * this.L.k)));
+        put(w.front, w.top);
+        g.restore();
+      }
+    }
+
+    camera() {
+      if (this.shake || this.zoom > .001) {
+        const { W, H } = this.L, q = this.shake, z = 1 + this.zoom + 2.2 * q / Math.min(W, H), now = performance.now();
+        const [zx, zy] = this.zoom > .001 ? this.zoomAt : [W / 2, H / 2];
+        const x = zx * (1 - z) + Math.sin(now * .071) * q * .8, y = zy * (1 - z) + Math.sin(now * .093 + 1) * q * .8;
+        this.arena.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${z.toFixed(4)})`;
+        this.moved = true;
+      } else if (this.moved) {
+        this.arena.style.transform = '';
+        this.moved = false;
+      }
+    }
+
+    draw() {
+      const g = this.g, { W, dpr, k, ground } = this.L, t = this.time, { slant, top } = this.seamAt();
+      this.camera();
+      const lively = this.cheer > 0;
+      if (this.stale || lively || this.wasLively || this.seam !== this.drawnSeam) {
+        this.paintField(t);
+        this.stale = false;
+        this.wasLively = lively;
+        this.drawnSeam = this.seam;
+      }
+
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (const side of ['red', 'blue']) {
+        g.save();
+        this.clipTo(g, side);
+        KB.drawFlags(g, this.world[side], this.calm ? 0 : t);
+        g.restore();
+      }
+
+      // Embers on the red side, moon dust on the blue
+      if (!this.calm) for (const m of this.motes) {
+        const y = ground * (1 - ((m.v + t * .022 * m.s) % 1)), x = ((m.u + Math.sin(t * .3 + m.p) * .03 + 1) % 1) * W;
+        const red = x < top - y * slant;
+        g.globalAlpha = .35 + .35 * Math.sin(t * 2.2 * m.s + m.p);
+        g.fillStyle = red ? '#ffcf7a' : '#dcebff';
+        g.beginPath();
+        g.arc(x, red ? y : ground - y, 1.5 * m.s * Math.sqrt(k), 0, TAU);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+
+      // The knight whose turn it is stands in front
+      const order = this.seam < 0 ? ['red', 'blue'] : ['blue', 'red'];
+      for (const s of order) {
+        const n = this.knights[s], air = clamp(-n.pose.y / 60), flat = clamp(-n.pose.roll / 87);
+        g.fillStyle = 'rgba(20,8,24,.36)';
+        g.beginPath();
+        g.ellipse(n.X + n.dir * (n.pose.x - flat * 78) * k, ground + 1.5 * k, (46 - air * 12 + flat * 46) * k, (7.5 - air * 2) * k, 0, 0, TAU);
+        g.fill();
+      }
+      this.fx.forEach(f => f.kind === 'arc' && this.paintFx(g, f));
+      for (const s of order) this.knights[s].draw(g, this.calm);
+
+      for (const v of this.volley) this.blade(g, v, t);
+      this.fx.forEach(f => f.kind !== 'arc' && this.paintFx(g, f));
+    }
+
+    blade(g, v, t) {
+      if (v.alpha <= .01) return;
+      const { k } = this.L, still = v.free || this.calm;
+      const next = v.sent && !v.free && v === this.volley.find(q => !q.free);
+      const bob = still ? 0 : Math.sin(t * 2.6 + v.p) * 2.4 * k, shiver = next && !still ? Math.sin(t * 46) * 1.3 : 0;
+      g.save();
+      g.globalAlpha = v.alpha;
+      g.translate(v.x, v.y + bob);
+      g.rotate((v.r + shiver) * RAD);
+      const s = k * (v.crit ? .54 : .5);
+      g.scale(s, s);
+      g.translate(0, 40);
+      put(g, this.blades[v.from + (v.crit ? 'c' : '')]);
+      g.restore();
+    }
+
+    paintFx(g, f) {
+      const u = f.t / f.d;
+      g.save();
+      if (f.kind === 'arc') {
+        // A crescent that follows the blade and closes behind it
+        const head = lerp(f.a0, f.a1, ease.out3(Math.min(1, u * 2.4))), tail = lerp(f.a0, f.a1, ease.io(clamp((u - .15) / .85)));
+        g.translate(f.x + (f.n ? 0 : 0), f.y);
+        g.scale(f.dir, 1);
+        g.beginPath();
+        const N = 22, P = [];
+        for (let i = 0; i <= N; i++) {
+          const a = lerp(tail, head, i / N) * RAD, w = f.w * Math.pow(Math.sin(Math.PI * Math.pow(i / N, 1.7)), .8);
+          P.push([Math.sin(a), -Math.cos(a), w]);
+          g.lineTo(Math.sin(a) * f.r0, -Math.cos(a) * f.r0);
+        }
+        for (let i = N; i >= 0; i--) g.lineTo(P[i][0] * (f.r0 - P[i][2]), P[i][1] * (f.r0 - P[i][2]));
+        g.globalAlpha = 1 - u * u;
+        g.fillStyle = f.c;
+        g.fill();
+      } else if (f.kind === 'ring') {
+        g.globalAlpha = (1 - u) * .95;
+        g.strokeStyle = f.c;
+        g.lineWidth = Math.max(.5, (1 - u) * f.r * .2);
+        g.beginPath();
+        g.arc(f.x, f.y, f.r * ease.out3(u), 0, TAU);
+        g.stroke();
+      } else if (f.kind === 'star') {
+        const s = f.s * (.55 + .6 * ease.out3(u));
+        g.translate(f.x, f.y);
+        g.rotate(f.r);
+        g.globalAlpha = 1 - u * u;
+        for (const [m, c] of [[1, f.c], [.58, '#ffffff']]) {
+          g.fillStyle = c;
+          g.beginPath();
+          for (let i = 0; i < 16; i++) {
+            const q = i % 2 ? s * .36 * m : s * m * (i % 4 ? .72 : 1.12);
+            g.lineTo(Math.cos(i * TAU / 16) * q, Math.sin(i * TAU / 16) * q);
+          }
+          g.fill();
+        }
+      } else if (f.kind === 'streak') {
+        g.globalAlpha = (1 - u) * .7;
+        g.strokeStyle = f.c;
+        g.lineCap = 'round';
+        g.lineWidth = 7 * (1 - u) * this.L.k;
+        g.beginPath();
+        g.moveTo(lerp(f.x, f.x2, u), lerp(f.y, f.y2, u));
+        g.lineTo(f.x2, f.y2);
+        g.stroke();
+      } else if (f.kind === 'spark') {
+        g.globalAlpha = 1 - u * u;
+        g.strokeStyle = f.c;
+        g.lineCap = 'round';
+        g.lineWidth = f.s;
+        g.beginPath();
+        g.moveTo(f.x, f.y);
+        g.lineTo(f.x - f.vx * .032, f.y - f.vy * .032);
+        g.stroke();
+      } else if (f.kind === 'shard') {
+        g.translate(f.x, f.y);
+        g.rotate(f.r);
+        g.globalAlpha = 1 - u * u * u;
+        g.fillStyle = STEEL.hi;
+        g.strokeStyle = INK;
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(-f.s, -f.s * .3);
+        g.lineTo(f.s, 0);
+        g.lineTo(-f.s * .5, f.s * .5);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      } else if (f.kind === 'dust') {
+        g.globalAlpha = (1 - u) * .62;
+        g.fillStyle = f.x < this.L.W * (.5 + this.seam) ? '#f0b083' : '#a9c1ee';
+        g.beginPath();
+        g.arc(f.x, f.y, f.s * (.5 + u), 0, TAU);
+        g.fill();
+      } else if (f.kind === 'paper') {
+        g.translate(f.x, f.y);
+        g.rotate(f.r);
+        g.scale(Math.cos(f.t * 7 + f.s), 1);
+        g.globalAlpha = Math.min(1, (f.d - f.t) * 2);
+        g.fillStyle = f.c;
+        g.fillRect(-f.s * .5, -f.s * .8, f.s, f.s * 1.6);
+      } else if (f.kind === 'number') {
+        const pop = u < .12 ? lerp(.4, 1.18, u / .12) : lerp(1.18, 1, clamp((u - .12) / .1));
+        g.translate(f.x, f.y);
+        g.scale(pop, pop);
+        g.globalAlpha = 1 - Math.pow(u, 5);
+        g.font = `800 ${(f.big ? 46 : 38) * Math.min(1.35, Math.max(.82, this.L.k))}px ${DISPLAY}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineJoin = 'round';
+        g.lineWidth = 9;
+        g.strokeStyle = INK;
+        g.strokeText(f.text, 0, 0);
+        g.fillStyle = f.big ? CRIT : '#ffffff';
+        g.fillText(f.text, 0, 0);
+      }
+      g.restore();
+    }
+  }
+
+  Object.assign(KB, { Scene, ease, DISPLAY, CRIT });
+})();
+</script>
+<script>
+// ===== dial.js =====
+/* The dial. A sword (attack) or a shield (defend) spins over coloured zones, and
+   a tap stops it. The angle is worked out from the exact time of the tap, so the
+   result never depends on the frame rate. */
+
+(function () {
+  'use strict';
+
+  const KB = window.KB, Rules = window.Rules;
+  const { TEAM, STEEL, INK, RAD, TAU, lerp, clamp, sprite, put, cel, dot, sun, crescent, drawSword, drawShield, DISPLAY, ease } = KB;
+
+  const FILL = { h: '#46a857', c: '#aef05f', m: '#ee5a52', b: '#46a857', d: '#aef05f', s: '#ee5a52' };
+  const NAME = { h: 'Hit', c: 'Crit', m: 'Miss', b: 'Block', d: 'Deflect', s: 'Struck' };
+  const R = 115;                         // zone radius; the whole dial is 135
+  const RAMP = .15;                      // seconds to get up to speed
+  const SEEN = 20;                       // ms between a frame being drawn and being seen
+  const near = (a, b) => a + ((((b - a) % 360) + 540) % 360) - 180;   // b, turned to be close to a
+
+  class Dial {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.g = canvas.getContext('2d');
+      this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.zones = null;
+      this.kind = 'attack';
+      this.side = 'red';
+      this.angle = 0;
+      this.state = 'rest';               // rest, moving, spin, ghost, stopped
+      this.widths = {};
+      this.onTick = () => {};
+    }
+
+    // px: the dial's diameter on screen. The canvas is a little larger, for effects.
+    size(px, dpr) {
+      this.u = px / 2 / 135;
+      this.half = px / 2 * 1.12;
+      this.canvas.width = this.canvas.height = Math.round(this.half * 2 * dpr);
+      this.canvas.style.width = this.canvas.style.height = this.half * 2 + 'px';
+      this.dpr = dpr;
+      const k = Math.min(5, this.u * dpr * 1.15);
+      const shade = s => {
+        const c = document.createElement('canvas');
+        c.width = s.c.width;
+        c.height = s.c.height;
+        const g = c.getContext('2d');
+        g.drawImage(s.c, 0, 0);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, c.width, c.height);
+        return { ...s, c };
+      };
+      this.hand = {};
+      for (const side of ['red', 'blue']) {
+        const sword = sprite(48, 132, 24, 118, k, g => {
+          g.translate(0, -14);
+          drawSword(g, side);
+        });
+        const shield = sprite(56, 132, 28, 118, k, g => {
+          cel(g, 'M-4 0L-4-62L4-62L4 0Z', STEEL.hi, [['M0 0L0-62L6-62L6 0Z', STEEL.low]], 2.4);
+          cel(g, 'M0-114L6-101L-6-101Z', STEEL.hi, [['M0-116L9-100L0-100Z', STEEL.low]], 2.4);
+          g.translate(0, -78);
+          g.scale(.68, .68);
+          drawShield(g, side);
+        });
+        this.hand[side] = { attack: { art: sword, dark: shade(sword) }, defend: { art: shield, dark: shade(shield) } };
+      }
+      // Red zones are also hatched, so they never rely on colour alone
+      const p = document.createElement('canvas');
+      const n = p.width = p.height = Math.max(6, Math.round(11 * this.u * dpr));
+      const g = p.getContext('2d');
+      g.strokeStyle = 'rgba(60,4,20,.26)';
+      g.lineWidth = n * .34;
+      for (const o of [-n, 0, n]) {
+        g.beginPath();
+        g.moveTo(o - 2, n + 2);
+        g.lineTo(o + n + 2, -2);
+        g.stroke();
+      }
+      this.hatch = this.g.createPattern(p, 'repeat');
+      this.hatchScale = 1 / (this.u * dpr);
+      this.store = Object.assign(document.createElement('canvas'), { width: this.canvas.width, height: this.canvas.height });
+      this.stored = '';
+      this.dirty = true;
+    }
+
+    // Turns to a new face. Returns how long that takes, in ms.
+    show(spec, side, now = performance.now()) {
+      const flip = !this.zones || this.kind !== spec.kind || this.side !== side;
+      const ms = this.calm ? 10 : flip ? 440 : 360;
+      this.spec = spec;
+      if (!this.zones) {
+        this.zones = spec.zones.map(z => ({ ...z }));
+        this.kind = spec.kind;
+        this.side = side;
+        this.angle = spec.start;
+      }
+      this.move = { t0: now, ms, flip, side, zones: this.zones.map(z => ({ ...z })), angle: this.angle };
+      this.state = 'moving';
+      this.dirty = true;
+      return ms;
+    }
+
+    angleAt(now) {
+      const t = Math.max(0, (now - this.t0) / 1000);
+      return this.from + this.spec.speed * (t < RAMP ? t * t / (2 * RAMP) : t - RAMP / 2);
+    }
+
+    // Starts the spin. Resolves with the letter of the zone it is stopped on.
+    spin(now = performance.now()) {
+      this.settle();
+      this.from = this.angle;
+      this.t0 = now;
+      this.state = 'spin';
+      return new Promise(done => (this.done = done));
+    }
+
+    // stamp: when the finger landed.
+    press(stamp) {
+      if (this.state !== 'spin') return false;
+      const now = performance.now();
+      const t = (stamp && Math.abs(now - stamp) < 250 ? Math.min(stamp, now) : now) - SEEN;
+      if (t < this.t0 + 150) return false;           // left over from the last spin
+      this.stop(this.angleAt(t), now);
+      return true;
+    }
+    stop(angle, now) {
+      this.angle = angle;
+      this.state = 'stopped';
+      this.tStop = now;
+      this.hit = Rules.zoneAt(this.spec, angle);
+      this.dirty = true;
+      const done = this.done;
+      this.done = null;
+      if (done) done(this.hit);
+    }
+
+    // Shows someone else's spin: once around, then onto the very spot where they stopped it.
+    ghost(letter, at, ms = 640, now = performance.now()) {
+      this.settle();
+      const dir = Math.sign(this.spec.speed);
+      let to = near(this.angle, Rules.spot(this.spec, letter, at));
+      while ((to - this.angle) * dir < 330) to += 360 * dir;
+      this.from = this.angle;
+      this.to = to;
+      this.t0 = now;
+      this.ms = ms;
+      this.state = 'ghost';
+      return new Promise(done => (this.done = done));
+    }
+
+    // Drops a spin nobody is waiting for any more.
+    quiet() {
+      this.done = null;
+      if (this.state === 'spin' || this.state === 'ghost') this.state = 'rest';
+      this.dirty = true;
+    }
+
+    settle() {
+      if (!this.spec) return;
+      this.zones = this.spec.zones.map(z => ({ ...z }));
+      this.kind = this.spec.kind;
+      if (this.move) this.side = this.move.side;
+      if (this.state === 'moving') this.angle = this.spec.start;
+      this.move = null;
+    }
+
+    frame(now) {
+      if (!this.zones || !this.u) return;
+      let flipX = 1, labels = 1;
+      if (this.state === 'moving') {
+        const m = this.move, u = clamp((now - m.t0) / m.ms), e = ease.io(u), to = this.spec;
+        if (m.flip) {
+          flipX = Math.max(.02, Math.abs(Math.cos(u * Math.PI)));
+          if (u >= .5) {
+            this.zones = to.zones.map(z => ({ ...z }));
+            this.kind = to.kind;
+            this.side = m.side;
+            this.angle = to.start;
+          }
+        } else {
+          const a = m.zones, b = to.zones;
+          let from = lerp(a[0].from, near(a[0].from, b[0].from), e);
+          this.zones = b.map((z, i) => {
+            const size = lerp(a[i].size, z.size, e), q = { letter: z.letter, from, size };
+            from += size;
+            return q;
+          });
+          this.angle = lerp(m.angle, near(m.angle, to.start), e);
+          labels = clamp(Math.abs(u - .5) * 4 - 1);
+        }
+        if (u >= 1) {
+          this.settle();
+          this.angle = to.start;
+          this.state = 'rest';
+        }
+        this.dirty = true;
+      } else if (this.state === 'spin') {
+        const was = this.angle;
+        this.angle = this.angleAt(now);
+        this.tick(was, this.angle);
+        this.dirty = true;
+      } else if (this.state === 'ghost') {
+        const u = clamp((now - this.t0) / this.ms);
+        this.angle = lerp(this.from, this.to, 1 - Math.pow(1 - u, 2.2));
+        if (u >= 1) this.stop(this.to, now);
+        this.dirty = true;
+      } else if (this.state === 'stopped' && now - this.tStop < 900) this.dirty = true;
+      if (!this.dirty) return;
+      this.dirty = false;
+      this.paint(now, flipX, labels);
+    }
+
+    // A soft tick each time it runs into the green
+    tick(a, b) {
+      const z = this.spec.zones, dir = Math.sign(this.spec.speed);
+      const edge = dir > 0 ? z[0].from : z[1].from + z[1].size;
+      if (Math.floor((a - edge) / 360) !== Math.floor((b - edge) / 360)) this.onTick();
+    }
+
+    paint(now, flipX, labels) {
+      const g = this.g, u = this.u, team = TEAM[this.side];
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      const since = this.state === 'stopped' ? (now - this.tStop) / 1000 : 9;
+      const kick = this.calm ? 0 : Math.exp(-since * 13), size = u * (1 + kick * .035);
+      const place = q => {
+        q.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        q.translate(this.half, this.half);
+        q.lineJoin = q.lineCap = 'round';
+      };
+      place(g);
+      g.scale(size, size);
+      g.scale(flipX, 1);
+
+      // The face doesn't change while the pointer spins, so it is painted once and kept
+      if (this.state === 'moving') this.face(g, labels);
+      else {
+        const key = this.side + this.kind + this.zones.map(z => z.from.toFixed(2) + '/' + z.size).join();
+        if (key !== this.stored) {
+          const q = this.store.getContext('2d');
+          q.setTransform(1, 0, 0, 1, 0, 0);
+          q.clearRect(0, 0, this.store.width, this.store.height);
+          place(q);
+          q.scale(u, u);
+          this.face(q, 1);
+          this.stored = key;
+        }
+        const h = this.half / u;
+        g.drawImage(this.store, -h, -h, h * 2, h * 2);
+      }
+      const wedge = this.wedgeOn(g);
+
+      // Trail behind the pointer
+      if ((this.state === 'spin' || this.state === 'ghost') && !this.calm) {
+        const dir = Math.sign(this.spec.speed), long = 58;
+        if (g.createConicGradient) {
+          const at = (this.angle - 90 - (dir > 0 ? long : 0)) * RAD, c = g.createConicGradient(at, 0, 0), f = long / 360;
+          for (const [q, a] of [[0, 0], [.55, .1], [1, .42]]) c.addColorStop(f * (dir > 0 ? q : 1 - q), `rgba(255,255,255,${a})`);
+          c.addColorStop(Math.min(1, f + .0001), 'rgba(255,255,255,0)');
+          g.fillStyle = c;
+          wedge(dir > 0 ? this.angle - long : this.angle, long, R - 1.5);
+          g.fill();
+        } else {
+          g.fillStyle = 'rgba(255,255,255,.2)';
+          wedge(dir > 0 ? this.angle - 24 : this.angle, 24, R - 1.5);
+          g.fill();
+        }
+      }
+
+      // The zone it stopped on lights up, the others step back
+      if (this.state === 'stopped') {
+        for (const z of this.zones) {
+          wedge(z.from, z.size, R - 1.5);
+          g.fillStyle = z.letter === this.hit
+            ? `rgba(255,255,255,${.85 * Math.exp(-since * 7)})`
+            : `rgba(16,10,28,${.5 * clamp(since * 8)})`;
+          g.fill();
+        }
+      }
+
+      // Pointer, with its shadow
+      const h = this.hand[this.side][this.kind];
+      const wob = this.state === 'stopped' && !this.calm ? 6 * Math.exp(-since * 10) * Math.sin(since * 46) : 0;
+      for (const [art, x, y, a] of [[h.dark, 3, 7, .3], [h.art, 0, 0, 1]]) {
+        g.save();
+        g.globalAlpha = a;
+        g.translate(x, y);
+        g.rotate((this.angle + wob) * RAD);
+        put(g, art);
+        g.restore();
+      }
+      dot(g, 0, 0, 19, STEEL.hi, 3);
+      g.fillStyle = '#aab4c6';
+      g.beginPath();
+      g.arc(0, 0, 17.5, -Math.PI / 2, Math.PI / 2);
+      g.fill();
+      if (this.side === 'red') sun(g, 0, 0, 8, team.main);
+      else crescent(g, -1, 0, 9.500, team.main);
+    }
+
+    wedgeOn(g) {
+      return (from, size, r) => {
+        const a = (from - 90) * RAD;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.arc(0, 0, r, a, a + size * RAD);
+        g.closePath();
+      };
+    }
+
+    // Rim, zones and names
+    face(g, labels) {
+      const team = TEAM[this.side];
+      g.fillStyle = 'rgba(12,4,18,.34)';
+      g.beginPath();
+      g.arc(0, 9, 135, 0, TAU);
+      g.fill();
+      dot(g, 0, 0, 135, INK);
+      dot(g, 0, 0, 132, team.main);
+      g.fillStyle = team.dark;
+      g.beginPath();
+      g.arc(0, 0, 132, -Math.PI / 2, Math.PI / 2);
+      g.fill();
+      dot(g, 0, 0, 127.5, INK);
+      dot(g, 0, 0, 125, STEEL.hi);
+      g.fillStyle = '#aab4c6';
+      g.beginPath();
+      g.arc(0, 0, 125, -Math.PI / 2, Math.PI / 2);
+      g.fill();
+      for (let i = 0; i < 12; i++) dot(g, Math.sin(i * TAU / 12) * 121.200, -Math.cos(i * TAU / 12) * 121.200, 1.9, INK);
+      dot(g, 0, 0, 117.500, INK);
+
+      const wedge = this.wedgeOn(g);
+      for (const z of this.zones) {
+        wedge(z.from, z.size, R);
+        g.fillStyle = FILL[z.letter];
+        g.fill();
+        if (z.letter === 'm' || z.letter === 's') {
+          g.save();
+          g.clip();
+          g.scale(this.hatchScale, this.hatchScale);
+          g.fillStyle = this.hatch;
+          const q = R / this.hatchScale + 4;
+          g.fillRect(-q, -q, q * 2, q * 2);
+          g.restore();
+        }
+      }
+      let grad = g.createLinearGradient(-80, -90, 80, 90);
+      grad.addColorStop(0, 'rgba(255,255,255,.22)');
+      grad.addColorStop(.5, 'rgba(255,255,255,0)');
+      grad.addColorStop(1, 'rgba(20,0,30,.16)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(0, 0, R, 0, TAU);
+      g.fill();
+      g.strokeStyle = INK;
+      g.lineWidth = 3;
+      for (const z of this.zones) {
+        wedge(z.from, z.size, R);
+        g.stroke();
+      }
+      if (labels > 0) {
+        g.globalAlpha = labels;
+        for (const z of this.zones) this.label(g, z);
+        g.globalAlpha = 1;
+      }
+    }
+
+    label(g, z) {
+      const text = NAME[z.letter], mid = (((z.from + z.size / 2) % 360) + 360) % 360;
+      const chord = r => (z.size >= 180 ? 200 : 2 * r * Math.sin(z.size / 2 * RAD));
+      const width = px => {
+        const key = text + px;
+        if (!this.widths[key]) {
+          g.font = `700 ${px}px ${DISPLAY}`;
+          this.widths[key] = g.measureText(text).width;
+        }
+        return this.widths[key];
+      };
+      g.save();
+      g.rotate(mid * RAD);
+      g.fillStyle = INK;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      let px = z.size > 150 ? 38 : 29;
+      const r = z.size > 150 ? 74 : 87;
+      while (px > 21 && width(px) > chord(r - px * .4) - 12) px -= 4;
+      if (width(px) <= chord(r - px * .4) - 12) {
+        // Along the rim, and never upside down
+        g.translate(0, -r);
+        if (mid > 95 && mid < 265) g.rotate(Math.PI);
+        g.font = `700 ${px}px ${DISPLAY}`;
+        g.fillText(text, 0, 1);
+      } else {
+        // Along the radius
+        const s = Math.min(24, Math.floor(chord(74) * .92));
+        if (s >= 12) {
+          g.translate(0, -78);
+          g.rotate(mid < 180 ? -Math.PI / 2 : Math.PI / 2);
+          g.font = `700 ${s}px ${DISPLAY}`;
+          g.fillText(text, 0, 1);
+        }
+      }
+      g.restore();
+    }
+
+    // A still picture of a dial, for the rules.
+    still(spec, side, angle) {
+      this.zones = spec.zones.map(z => ({ ...z }));
+      this.spec = spec;
+      this.kind = spec.kind;
+      this.side = side;
+      this.angle = angle;
+      this.state = 'rest';
+      this.dirty = false;
+      this.widths = {};
+      this.paint(0, 1, 1);
+    }
+  }
+
+  Object.assign(KB, { Dial, NAME, FILL });
+})();
+</script>
+<script>
+// ===== sound.js =====
+/* Sounds, all made on the spot: no audio files. Nothing plays before the first tap. */
+
+(function () {
+  'use strict';
+
+  const KB = window.KB;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode: not remembered */ } },
+    drop(k) { try { localStorage.removeItem(k); } catch { /* same */ } }
+  };
+
+  class Sound {
+    constructor() {
+      this.on = store.get('kb-sound') !== 'off';
+      this.ctx = null;
+    }
+
+    toggle() {
+      this.on = !this.on;
+      store.set('kb-sound', this.on ? 'on' : 'off');
+      if (this.on) this.wake();
+      return this.on;
+    }
+
+    // Browsers only allow sound after a tap, so every tap calls this.
+    wake() {
+      if (!this.on) return;
+      try {
+        if (!this.ctx) {
+          const A = window.AudioContext || window.webkitAudioContext;
+          if (!A) return;
+          this.ctx = new A();
+          const c = this.ctx.createDynamicsCompressor();
+          c.threshold.value = -16;
+          c.ratio.value = 5;
+          this.out = this.ctx.createGain();
+          this.out.gain.value = .6;
+          this.out.connect(c);
+          c.connect(this.ctx.destination);
+          const n = this.ctx.sampleRate, b = this.ctx.createBuffer(1, n, n), d = b.getChannelData(0);
+          for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+          this.hiss = b;
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      } catch { this.ctx = null; }
+    }
+
+    // step: how many strikes in a row, for sounds that climb
+    play(name, step = 0) {
+      if (!this.on || !this.ctx || this.ctx.state !== 'running' || !VOICES[name]) return;
+      try { VOICES[name](this, this.ctx.currentTime + .002, Math.pow(1.0595, Math.min(step, 12))); } catch { /* never stop the game for a sound */ }
+    }
+
+    // Quick to start, then dying away over d seconds
+    env(t, d, g, a = .004) {
+      const e = this.ctx.createGain();
+      e.gain.setValueAtTime(0, t);
+      e.gain.linearRampToValueAtTime(g, t + a);
+      e.gain.setTargetAtTime(0, t + a, d / 3.6);
+      e.gain.linearRampToValueAtTime(0, t + a + d * 1.5);
+      e.connect(this.out);
+      return e;
+    }
+    tone(t, f, f2, d, g, type = 'sine', a) {
+      const o = this.ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      if (f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+      o.connect(this.env(t, d, g, a));
+      o.start(t);
+      o.stop(t + d * 1.5 + .06);
+    }
+    wind(t, type, f, f2, q, d, g, a) {
+      const s = this.ctx.createBufferSource(), b = this.ctx.createBiquadFilter();
+      s.buffer = this.hiss;
+      b.type = type;
+      b.Q.value = q;
+      b.frequency.setValueAtTime(f, t);
+      b.frequency.exponentialRampToValueAtTime(f2, t + d);
+      s.connect(b);
+      // A narrow band of noise carries little energy: make up for it
+      b.connect(this.env(t, d, g * (type === 'bandpass' ? 2.4 : 1.25), a));
+      s.start(t, Math.random() * .4);
+      s.stop(t + Math.min(.55, d * 1.5 + .06));
+    }
+    // Struck steel: partials that don't line up, the high ones dying first
+    metal(t, base, d, g) {
+      [[1, 1], [2.32, .62], [3.14, .5], [4.68, .36], [6.21, .24], [8.4, .15]].forEach(([m, a], i) =>
+        this.tone(t, base * m, base * m * .996, d / (1 + i * .34), g * a, i ? 'sine' : 'triangle', .001));
+      this.wind(t, 'highpass', 5200, 4200, .7, .045, g * .8, .001);
+    }
+    horn(t, f, d, g) {
+      const o = this.ctx.createOscillator(), o2 = this.ctx.createOscillator(), b = this.ctx.createBiquadFilter();
+      o.type = o2.type = 'sawtooth';
+      o.frequency.value = f;
+      o2.frequency.value = f * 1.005;
+      b.type = 'lowpass';
+      b.frequency.setValueAtTime(f * 1.4, t);
+      b.frequency.linearRampToValueAtTime(f * 4.2, t + .07);
+      b.frequency.linearRampToValueAtTime(f * 2, t + d);
+      const e = this.env(t, d, g, .035);
+      o.connect(b);
+      o2.connect(b);
+      b.connect(e);
+      for (const x of [o, o2]) {
+        x.start(t);
+        x.stop(t + d * 1.5 + .06);
+      }
+    }
+  }
+
+  const VOICES = {
+    tap: (s, t) => { s.tone(t, 420, 260, .07, .22, 'triangle'); s.wind(t, 'bandpass', 1800, 1200, 1, .03, .12); },
+    tick: (s, t) => { s.wind(t, 'bandpass', 2600, 2100, 4, .03, .16, .001); s.tone(t, 900, 700, .025, .05, 'triangle', .001); },
+    stop: (s, t) => { s.metal(t, 540, .14, .13); s.tone(t, 170, 90, .07, .3); },
+    draw: (s, t) => { s.wind(t, 'highpass', 3600, 7800, 2, .16, .1, .03); s.tone(t + .02, 2600, 3900, .17, .02); },
+    slash: (s, t, up) => { s.wind(t, 'bandpass', 700, 3600, 1.3, .17, .62, .02); s.metal(t + .07, 880 * up, .24, .07); },
+    leap: (s, t) => s.wind(t, 'bandpass', 320, 1300, 1.2, .22, .34, .05),
+    crit: (s, t, up) => {
+      s.wind(t, 'bandpass', 500, 4600, 1, .24, .6, .02);
+      s.metal(t + .09, 880 * up, .62, .15);
+      s.tone(t + .1, 150, 44, .3, .5);
+      s.tone(t + .11, 1319 * up, 1319 * up, .4, .07, 'triangle');
+      s.tone(t + .17, 1760 * up, 1760 * up, .5, .06, 'triangle');
+    },
+    miss: (s, t) => { s.wind(t, 'bandpass', 1500, 500, 1, .17, .26, .02); s.metal(t + .16, 205, .26, .16); s.tone(t + .16, 130, 62, .14, .4); },
+    send: (s, t) => { for (let i = 0; i < 4; i++) s.wind(t + i * .06, 'bandpass', 500 + i * 160, 2300, 1.5, .3, .2, .08); },
+    fly: (s, t) => s.wind(t, 'bandpass', 900, 3000, 1.6, .13, .4, .05),
+    block: (s, t) => { s.metal(t, 610, .5, .27); s.tone(t, 165, 70, .12, .65); s.wind(t, 'lowpass', 2400, 600, .7, .07, .35, .001); },
+    deflect: (s, t) => { s.metal(t, 930, .72, .27); s.tone(t, 190, 80, .12, .6); s.tone(t + .02, 1180, 2500, .2, .1, 'triangle'); s.tone(t + .08, 1760, 1760, .42, .06, 'triangle'); },
+    struck: (s, t) => { s.tone(t, 185, 48, .2, .95); s.wind(t, 'lowpass', 2100, 380, .8, .13, .62, .001); s.metal(t, 330, .16, .12); },
+    struckBig: (s, t) => { s.tone(t, 150, 34, .34, 1); s.wind(t, 'lowpass', 2700, 260, .8, .24, .85, .001); s.metal(t, 270, .3, .17); },
+    fallen: (s, t) => { s.tone(t, 110, 32, .36, 1); s.wind(t, 'lowpass', 900, 200, .7, .3, .6, .002); for (const [d, f] of [[.02, 420], [.1, 560], [.17, 350], [.28, 640], [.41, 480]]) s.metal(t + d, f, .16, .09); },
+    turn: (s, t) => { s.horn(t, 294, .17, .16); s.horn(t + .16, 440, .34, .18); },
+    win: (s, t) => { for (const [d, f, l] of [[0, 392, .15], [.16, 392, .15], [.32, 392, .15], [.48, 523, .5], [.98, 466, .22], [1.2, 523, .22], [1.42, 659, .95]]) { s.horn(t + d, f, l, .17); s.horn(t + d, f * .75, l, .08); } }
+  };
+
+  Object.assign(KB, { Sound, store });
+})();
+</script>
+<script>
+// ===== net.js =====
+/* The shared duel. One saved record holds who sits where and the string of
+   letters played so far (see rules.js), with the spot where each spin stopped.
+   Only the knight whose turn it is adds to it, one spin at a time, so a reload
+   never gives a second try. */
+
+(function () {
+  'use strict';
+
+  const KB = window.KB, Rules = window.Rules, { store } = KB;
+  const PATH = 'duel/now', CLOCK = 'duel/clock';
+  const pause = ms => new Promise(done => setTimeout(done, ms));
+  const token = () => Array.from({ length: 16 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
+
+  // For players the platform gives no id: the same browser is the same player.
+  function device() {
+    let id = store.get('kb-device');
+    if (!id) store.set('kb-device', (id = token()));
+    return id;
+  }
+
+  // What comes back from the database was written by someone else's page: check it all.
+  function clean(d) {
+    if (!d || typeof d !== 'object' || (d.first !== 'red' && d.first !== 'blue')) return null;
+    const name = v => (typeof v === 'string' ? v : '').replace(/\s+/g, ' ').trim().slice(0, 12);
+    const seat = s => (s && typeof s === 'object' && typeof s.k === 'string' ? { k: s.k, n: name(s.n) } : null);
+    const tell = q => (q && typeof q === 'object' && typeof q.to === 'string' ? { to: q.to, n: name(q.n) } : null);
+    const count = v => (Number.isInteger(v) && v >= 0 ? v : 0);
+    const of = (o, f) => ({ red: f(o && o.red), blue: f(o && o.blue) });
+    const letters = typeof d.ev === 'string' ? d.ev.slice(0, 5000) : '';
+    const ev = letters.slice(0, Rules.replay(d.first, letters).count), stops = Array.isArray(d.at) ? d.at : [];
+    return {
+      m: Math.max(1, count(d.m)),
+      first: d.first,
+      ev,
+      // One stop for each letter. -1: not known, for spins from before stops were saved
+      at: Array.from(ev, (_, i) => (Number.isInteger(stops[i]) && stops[i] >= 0 && stops[i] < 36000 ? stops[i] : -1)),
+      seats: of(d.seats, seat),
+      wins: of(d.wins, count),
+      t: count(d.t),           // when the last spin was saved
+      // If the match before this one ended without a last blow: whom to tell (a key), and the other player's name
+      quit: tell(d.quit),      // the other player quit, so this one won
+      late: tell(d.late)       // this one didn't play for too long, so the other player claimed the win
+    };
+  }
+
+  class Net {
+    constructor(onChange) {
+      this.onChange = onChange;
+      this.state = 'wait';       // wait, none (no shared duel in this view), on, lost
+      this.data = null;          // the duel, or null when nobody has started one
+      this.live = false;         // true once the store itself has answered
+      this.late = false;         // no answer for a while
+      this.can = null;           // may this person save? null: not told, so try
+      this.trouble = false;      // the last save hasn't gone through yet
+      this.waiting = [];
+      this.tab = token();
+    }
+
+    async connect() {
+      const c = window.claude || KB.web;     // KB.web: a copy on a web host of its own, see web.js
+      let db = null, user = null;
+      if (c && typeof c.use === 'function') {
+        const slow = setTimeout(() => this.changed({ late: true }), 10000);
+        try {
+          [db, user] = await Promise.all([c.use('db'), c.use('user')]);
+        } catch { /* the same as not having it */ }
+        clearTimeout(slow);
+      }
+      if (!db) return this.changed({ state: 'none', late: false });
+      const [id, can] = user ? await Promise.all([user.id(), user.can('data.write')]) : [null, null];
+      this.key = id ? 'u:' + id : 'd:' + device();
+      this.can = can;
+      this.doc = db.doc(PATH);
+      this.time = db.doc(CLOCK);
+      const slow = setTimeout(() => this.changed({ late: true }), 10000);
+      this.doc.onSnapshot(snap => {
+        const sure = !snap.metadata.fromCache;
+        if (sure) clearTimeout(slow);
+        if (!sure && !snap.exists && !this.live) return;       // nothing remembered is not the same as nothing saved
+        this.changed({
+          state: 'on', late: false, live: this.live || sure,
+          data: clean(snap.exists ? snap.data() : null)
+        });
+      }, () => {
+        clearTimeout(slow);
+        this.changed({ state: this.live ? 'lost' : 'none', late: false });
+      });
+    }
+
+    changed(what) {
+      Object.assign(this, what);
+      this.waiting.splice(0).forEach(done => done());
+      this.onChange();
+    }
+    next() {
+      return new Promise(done => this.waiting.push(done));
+    }
+
+    mySide(d = this.data) {
+      if (!d) return null;
+      return ['red', 'blue'].find(s => d.seats[s] && d.seats[s].k === this.key) || null;
+    }
+
+    // One retry for a hiccup. A refusal means this person may only watch.
+    async call(f) {
+      try {
+        return await f();
+      } catch (e) {
+        if (e && e.code === 'invalid_argument') {
+          this.changed({ can: false });
+          throw e;
+        }
+        if (e && (e.code === 'unavailable' || e.code === 'resource_exhausted')) {
+          await pause(500 + Math.random() * 900);
+          return f();
+        }
+        throw e;
+      }
+    }
+
+    // Takes a free knight. Resolves 'ok', 'taken' or 'busy'. One that someone else holds can't be claimed.
+    async sit(side, name) {
+      // A short lock, so that two people can't both end up with the same knight
+      for (let tries = 0; ; tries++) {
+        const got = await this.call(() => this.doc.acquire({ holder: this.tab, ttlMs: 4000 }));
+        if (got.acquired) break;
+        if (tries === 3) return 'busy';
+        await pause(1100 + Math.random() * 500);
+      }
+      const snap = await this.call(() => this.doc.get());
+      const d = clean(snap.exists ? snap.data() : null), seat = { k: this.key, n: name };
+      if (!d) {
+        await this.call(() => this.doc.set({ v: 1, m: 1, first: side, ev: '', at: [], seats: { red: null, blue: null, [side]: seat }, wins: { red: 0, blue: 0 } }));
+        return 'ok';
+      }
+      const held = d.seats[side], foe = Rules.other(side), theirs = d.seats[foe];
+      if (held && held.k !== this.key) return 'taken';
+      const patch = { seats: { [side]: seat } };
+      if (theirs && theirs.k === this.key) patch.seats[foe] = null;
+      // Whoever sits down first strikes first
+      if (!d.ev && (!theirs || theirs.k === this.key)) patch.first = side;
+      await this.call(() => this.doc.update(patch));
+      return 'ok';
+    }
+    leave(side) {
+      return this.call(() => this.doc.update({ seats: { [side]: null } }));
+    }
+
+    // Ends this match and sets up the next, unless the other player just did. me: the side asking for it.
+    // A finished match goes to its winner. One that had begun goes to the other player, since this one quits,
+    // unless this one claims it because the other player has left the turn unplayed for too long.
+    // Resolves 'done', 'gone' (there is another match by now), or for a claim that can't be: 'early' or 'played'.
+    async again(me, leaving, claim) {
+      const d = this.data;
+      const snap = await this.call(() => this.doc.get()), now = clean(snap.exists ? snap.data() : null);
+      if (!now || now.m !== d.m) return 'gone';
+      const { winner, turn } = Rules.replay(now.first, now.ev), foe = Rules.other(me), wins = { ...now.wins };
+      const begun = !winner && now.ev && now.seats[foe], claimed = begun && claim;
+      if (claimed) {
+        if (turn !== foe) return 'played';
+        if (!now.t || (await this.clock()) - now.t < Rules.WAIT) return 'early';
+      }
+      const won = winner || (claimed ? me : begun ? foe : null);
+      if (won) wins[won]++;
+      this.started = now.m + 1;
+      const word = begun ? { to: now.seats[foe].k, n: now.seats[me] ? now.seats[me].n : '' } : null;
+      const next = {
+        m: this.started, ev: '', at: [], t: 0, wins,
+        // The loser strikes first in the next one. After a claim, the one who is here does
+        first: winner ? Rules.other(winner) : claimed ? me : now.first,
+        quit: claimed ? null : word, late: claimed ? word : null
+      };
+      if (leaving) next.seats = { [me]: null };
+      await this.call(() => this.doc.update(next));
+      return 'done';
+    }
+
+    // Was the store asked for the time within the last minute? Checked by two clocks, since a sleeping device stops one.
+    recent() {
+      const b = this.base, d = b && Date.now() - b.d;
+      return !!b && performance.now() - b.p < 60000 && d >= 0 && d < 60000;
+    }
+    // The time by the store's own clock, so that changing a device's date helps nobody.
+    // It is read from a one-second lease, which says when it ends.
+    async clock() {
+      if (this.recent()) return Math.round(this.base.t + performance.now() - this.base.p);
+      let t = Date.now();              // without an answer, this device's clock has to do
+      try {
+        const got = await this.time.acquire({ holder: this.tab, ttlMs: 1000 }), ends = Date.parse(got.expiresAt);
+        if (ends > 0) t = ends - 1000;
+      } catch { /* as above */ }
+      this.base = { t, p: performance.now(), d: Date.now() };
+      return t;
+    }
+
+    // Saves the letters so far and their stops. Writes go one at a time, always the newest.
+    save(m, ev, at) {
+      this.unsaved = { m, ev, at };
+      if (!this.saving) this.saving = this.flush().finally(() => (this.saving = null));
+    }
+    async flush() {
+      while (this.unsaved) {
+        const what = this.unsaved;
+        this.unsaved = null;
+        if (this.data && this.data.m !== what.m) continue;     // a new match has begun: this spin was for the old one
+        try {
+          // After a pause, this page may have missed that the match ended: look before writing
+          if (!this.recent()) {
+            const snap = await this.doc.get(), now = clean(snap.exists ? snap.data() : null);
+            if (now && now.m !== what.m) {
+              this.changed({ data: now });
+              continue;
+            }
+          }
+          await this.doc.update({ ...what, t: await this.clock() });
+          if (this.trouble) this.changed({ trouble: false });
+        } catch (e) {
+          if (e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'not_granted' || e.code === 'quota_exceeded')) {
+            this.changed({ can: false, trouble: true });
+            return;
+          }
+          this.unsaved = this.unsaved || what;
+          this.changed({ trouble: true });
+          await pause(1500 + Math.random() * 1500);
+        }
+      }
+    }
+  }
+
+  Object.assign(KB, { Net });
+})();
+</script>
+<script>
+// ===== web.js =====
+/* For a copy of this page on a web host of its own, such as GitHub Pages: online play
+   through Firebase in place of Claude. It needs a file firebase-config.js beside the page,
+   holding the firebaseConfig object that Firebase shows for a web app. That file stays the
+   same when this page is replaced by a newer one. Inside Claude, none of this runs. */
+
+(function () {
+  'use strict';
+
+  const KB = window.KB, { store } = KB;
+  if (window.claude || window.top !== window || /(^|\.)(claude\.(ai|com|site)|claudeusercontent\.com)$/.test(location.hostname)) return;
+
+  const SDK = 'https://www.gstatic.com/firebasejs/13.1.0/firebase-';
+  const code = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), n => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
+
+  // Every match has a link of its own, such as ...?room=k7f3qzmw4x. Without one: this device's last room, or a new one.
+  const url = new URL(location.href), tidy = r => (/^[a-z0-9]{6,24}$/.test(r || '') ? r : '');
+  const room = tidy(url.searchParams.get('room')) || tidy(store.get('kb-room')) || code();
+  store.set('kb-room', room);
+  if (url.searchParams.get('room') !== room) {
+    url.searchParams.set('room', room);
+    history.replaceState(null, '', url);
+  }
+  // What this device has seen of a match is kept for each room
+  for (const f of ['get', 'set', 'drop']) {
+    const old = store[f];
+    store[f] = (k, v) => old(k === 'kb-seen' || k === 'kb-told' ? k + '-' + room : k, v);
+  }
+
+  // The game knows Claude's names for what can go wrong
+  const problem = e => ({
+    code: { 'permission-denied': 'invalid_argument', 'invalid-argument': 'invalid_argument', 'resource-exhausted': 'resource_exhausted', unauthenticated: 'revoked' }[e && e.code] || 'unavailable',
+    message: String(e && e.message)
+  });
+  const fail = e => { throw problem(e); };
+
+  async function open() {
+    await new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = 'firebase-config.js';
+      s.onload = ok;
+      s.onerror = () => no(Error('The file firebase-config.js is missing.'));
+      document.head.append(s);
+    });
+    if (typeof firebaseConfig !== 'object') throw Error('firebase-config.js must hold only: const firebaseConfig = { ... };');
+    const [{ initializeApp }, { getAuth, signInAnonymously }, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(SDK + n + '.js')));
+    const app = initializeApp(firebaseConfig);
+    const { user } = await signInAnonymously(getAuth(app));       // the same browser stays the same player
+    const base = fs.getFirestore(app), at = (...path) => fs.doc(base, 'rooms', room, ...path);
+    const shown = s => ({ id: s.id, exists: s.exists(), data: () => s.data(), metadata: s.metadata });
+
+    // The server's time: written down there, then read back
+    async function now() {
+      const r = at('clock', user.uid);
+      await fs.setDoc(r, { t: fs.serverTimestamp() });
+      return (await fs.getDoc(r)).data().t.toMillis();
+    }
+
+    // The few things the game asks of Claude's shared data, done with Firestore
+    const db = {
+      doc(path) {
+        const r = at(...path.split('/'));
+        return {
+          get: () => fs.getDoc(r).then(shown).catch(fail),
+          set: d => fs.setDoc(r, d).catch(fail),
+          update: d => fs.setDoc(r, d, { merge: true }).catch(fail),
+          onSnapshot: (next, error) => fs.onSnapshot(r, { includeMetadataChanges: true }, s => next(shown(s)), e => error && error(problem(e))),
+          async acquire({ holder, ttlMs }) {
+            try {
+              const t = await now(), lease = at('leases', path.replace(/\//g, '-'));
+              const busy = await fs.runTransaction(base, async tx => {
+                const d = (await tx.get(lease)).data();
+                if (d && d.holder !== holder && d.until > t) return d.until;
+                tx.set(lease, { holder, until: t + ttlMs });
+                return 0;
+              });
+              return { acquired: !busy, expiresAt: new Date(busy || t + ttlMs).toISOString() };
+            } catch (e) { return fail(e); }
+          }
+        };
+      }
+    };
+    return { db, user: { id: async () => user.uid, can: async () => true } };
+  }
+
+  let ready = null;
+  KB.web = {
+    use(name) {
+      if (!ready) (ready = open()).catch(e => console.warn('Knight Battle has no online play here.', e));
+      return ready.then(r => r[name]);
+    },
+    // A new room, with a link of its own
+    fresh() {
+      const u = new URL(location.href);
+      u.searchParams.set('room', code());
+      location.href = u.href;
+    }
+  };
+
+  // The game's Share buttons, which Claude would handle: here they send this match's link
+  customElements.define('claude-share', class extends HTMLElement {
+    connectedCallback() {
+      this.hidden = false;
+      this.onclick = async () => {
+        try {
+          if (navigator.share) return await navigator.share({ title: 'Knight Battle', text: 'Fight me in Knight Battle', url: location.href });
+          await navigator.clipboard.writeText(location.href);
+          KB.note('Link copied. Send it to your opponent.');
+        } catch (e) {
+          if (!e || e.name !== 'AbortError') KB.note('Copy the link from the address bar and send it to your opponent.');
+        }
+      };
+    }
+  });
+})();
+</script>
+<script>
+// ===== main.js =====
+/* The game itself: screens, turns, and both ways to play. */
+
+(function () {
+  'use strict';
+
+  const KB = window.KB, Rules = window.Rules, { store } = KB;
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement;
+  const SIDES = ['red', 'blue'], other = Rules.other;
+  const web = KB.web;       // set on a web host of its own, where the words about Claude don't apply
+
+  const scene = new KB.Scene($('arena'), $('field'), $('scene'));
+  const dial = new KB.Dial($('face'));
+  const sound = new KB.Sound();
+  const net = new KB.Net(onNet);
+  scene.sound = (name, step) => sound.play(name, step);
+  dial.onTick = () => sound.play('tick');
+
+  let screen = 'title';     // title, lobby, duel
+  let game = null;          // { mode, me, m, first, seed, ev, at, s, names, wins, intro }
+  let run = 0;              // goes up whenever the current duel loop must stop
+  let openWhenReady = false; // true: open the online match once connected. 'resume': the same, without asking anything
+  let offered = false;      // the question about an unfinished match comes up by itself only once
+  let told = 0;             // the match whose start has been explained: the one before it ended without a last blow
+  let claiming = false;     // a claim is on its way: whatever comes in meanwhile waits
+
+  const num = n => n.toLocaleString('en-US');
+  const strikes = n => (n === 1 ? '1 strike' : n + ' strikes');
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const sleep = ms => scene.wait(ms);
+
+  /* ---------- Building blocks ---------- */
+
+  function el(tag, props = {}, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'on') e.addEventListener('click', v);
+      else if (k in e) e[k] = v;
+      else e.setAttribute(k, v);
+    }
+    e.append(...kids.filter(Boolean));
+    return e;
+  }
+  const button = (text, kind, on, more) => el('button', { type: 'button', className: 'btn ' + kind, textContent: text, on, ...more });
+
+  function card(...kids) {
+    const c = $('card');
+    c.replaceChildren(...kids.filter(Boolean));
+    c.classList.add('show');
+    c.inert = false;
+    return c;
+  }
+  function hideCard() {
+    const c = $('card');
+    c.classList.remove('show');
+    c.inert = true;
+    c.dataset.kind = '';
+  }
+  function showDial(on) {
+    $('dial').classList.toggle('show', on);
+    $('dial').inert = !on;
+    if (!on) {
+      $('status').textContent = $('prompt').textContent = '';
+      dial.quiet();
+    }
+  }
+  let noteTimer = 0;
+  function note(text) {
+    $('note').textContent = text;
+    $('note').classList.toggle('show', !!text);
+    clearTimeout(noteTimer);
+    if (text) noteTimer = setTimeout(() => $('note').classList.remove('show'), 5200);
+  }
+  KB.note = note;
+  const say = text => ($('live').textContent = text);
+
+  // Claude's own Share and Comment buttons, dressed as ours. Hidden where there are none.
+  const platformButton = (what, text, kind, on = () => {}) => el('claude-' + what, { hidden: true }, button(text, kind, on));
+
+  /* ---------- Health bars and names ---------- */
+
+  const nameOf = side => (game && game.names[side]) || (side === 'red' ? 'Red knight' : 'Blue knight');
+  const tag = side => (game && game.names[side]) || (side === 'red' ? 'Red' : 'Blue');
+
+  function hud() {
+    for (const side of SIDES) {
+      const hp = game.s.hp[side], box = $(side);
+      box.querySelector('b').textContent = tag(side);
+      box.querySelector('output').textContent = num(hp);
+      box.style.setProperty('--life', hp / Rules.HEALTH);
+      box.classList.toggle('low', hp > 0 && hp <= 250);
+      box.classList.toggle('turn', game.s.turn === side && game.s.phase !== 'over');
+    }
+  }
+  scene.onHurt = r => {
+    hud();
+    if (r.over) showDial(false);
+    if (!r.hurt) return;
+    const box = $(r.hurt);
+    box.classList.remove('hit');
+    void box.offsetWidth;
+    box.classList.add('hit');
+  };
+
+  // The ribbon that says what the spin was
+  let ribbonTimer = 0;
+  function ribbon(head, text, color, big) {
+    const w = $('word');
+    w.className = '';
+    void w.offsetWidth;
+    w.querySelector('b').textContent = head;
+    w.querySelector('span').textContent = text;
+    w.style.setProperty('--c', color);
+    w.className = 'show' + (big ? ' big' : '');
+    clearTimeout(ribbonTimer);
+    ribbonTimer = setTimeout(() => (w.className = ''), 1000);
+    say(`${head}. ${text}.`);
+  }
+  const word = r => ribbon(KB.NAME[r.letter], {
+    h: '50 damage', c: '75 damage',
+    m: r.sent ? strikes(r.sent) + ' sent' : 'Nothing to send',
+    b: 'No damage', d: r.damage + ' sent back', s: r.damage + ' damage taken'
+  }[r.letter], KB.FILL[r.letter], r.letter === 'c' || r.letter === 'd');
+
+  function status() {
+    const s = game.s, who = game.mode === 'online' && s.turn !== game.me ? nameOf(s.turn) + ': ' : '';
+    if (s.phase === 'defend') {
+      const d = s.incoming[s.at];
+      $('status').textContent = `${who}strike ${s.at + 1} of ${s.incoming.length}, ${d === 75 ? 'a crit for 75' : 'a hit for 50'}`.replace(/^s/, 'S');
+    } else {
+      const n = s.landed.length;
+      $('status').textContent = n ? `${who}${strikes(n)} landed, ${sum(s.landed)} damage` : who ? who + 'attacking' : 'Attack until you miss';
+    }
+  }
+
+  /* ---------- Title ---------- */
+
+  function saved() {
+    try {
+      const d = JSON.parse(store.get('kb-local') || 'null');
+      if (!d || !SIDES.includes(d.first) || typeof d.ev !== 'string') return null;
+      return d;
+    } catch { return null; }
+  }
+
+  // A match that was begun and not finished: the one saved on this device, or the one online
+  function unfinished(mode) {
+    const d = mode === 'local' ? saved() : net.mySide() && net.data;
+    return d && d.ev && Rules.replay(d.first, d.ev).phase !== 'over' ? d : null;
+  }
+  // Which of them this page was closed in the middle of. Online isn't known before the store has answered.
+  function leftOff() {
+    const here = unfinished('local');
+    if (here && store.get('kb-last') === 'local') return 'local';
+    if (!net.live && net.state !== 'none') return null;
+    return unfinished('online') ? 'online' : here ? 'local' : null;
+  }
+
+  function title() {
+    run++;
+    screen = 'title';
+    game = null;
+    scene.rate = 1;
+    $('skip').hidden = true;
+    showDial(false);
+    root.dataset.screen = 'title';
+    scene.title();
+    titleCard();
+  }
+
+  function titleCard() {
+    const said = news();
+    if (said) return newsCard(said);
+    // Closed in the middle of a match: ask about that first
+    const left = offered ? null : leftOff();
+    if (left) return askCard(left);
+    const local = button('Play on one screen', '', () => {
+      if (!unfinished('local')) return openLocal();
+      sound.play('tap');
+      askCard('local');
+    });
+    let main, line = '';
+    if (net.state === 'none') {
+      local.classList.add('gold');
+      line = web ? 'Online play isn’t set up yet. Check the file firebase-config.js.'
+        : 'Online play isn’t available here yet. If you’re signed out of Claude, sign in first.';
+    } else if (net.state === 'wait' || !net.live) {
+      main = button('Play online', 'gold', () => {
+        openWhenReady = true;
+        titleCard();
+      });
+      if (net.late) line = 'Online play can’t be reached yet. Still trying.';
+      else if (openWhenReady) line = 'Connecting…';
+    } else {
+      const d = net.data, me = net.mySide();
+      const s = d && Rules.replay(d.first, d.ev), foe = me && d.seats[other(me)], them = foe ? foe.n || (me === 'red' ? 'Blue knight' : 'Red knight') : '';
+      let label = 'Play online';
+      if (me && s.phase === 'over') label = 'See how it ended';
+      else if (me && s.turn === me) {
+        line = s.phase === 'defend' ? `${them || 'Your opponent'} sent you ${strikes(s.incoming.length - s.at)}.` : d.ev ? 'It’s your attack.' : '';
+      } else if (me) {
+        line = overdue() ? `${them} hasn’t played for ${days}. You can claim the win.` : foe ? `Waiting for ${them}.` : 'Waiting for someone to take the other knight.';
+      }
+      main = button(label, 'gold', () => openShared());
+    }
+    card(
+      line && el('p', { textContent: line }), main, local,
+      el('div', { className: 'links' },
+        button('How to play', 'plain', rules),
+        button(sound.on ? 'Sound on' : 'Sound off', 'plain', () => { sound.toggle(); sound.play('tap'); titleCard(); }),
+        platformButton('share', 'Share', 'plain'),
+        web && !unfinished('online') && button('New room', 'plain', web.fresh))
+    ).dataset.kind = 'title';
+  }
+
+  /* ---------- An unfinished match: go on with it, or start a new one ---------- */
+
+  function askCard(mode) {
+    offered = true;
+    const d = unfinished(mode), online = mode === 'online', late = online && overdue();
+    if (!d) return titleCard();
+    const s = Rules.replay(d.first, d.ev);
+    let text, health = '';
+    if (online) {
+      // No health here: it would give away what the replay is about to show
+      const me = net.mySide(), foe = other(me), seat = d.seats[foe], them = (seat && seat.n) || `the ${foe} knight`;
+      text = seat ? `You’re playing ${them} online, and it’s ${s.turn === me ? 'your' : them + '’s'} turn.`
+        : `You’re playing online, and nobody has the ${foe} knight right now.`;
+      if (late) text = `${seat.n || `The ${foe} knight`} hasn’t played for ${days}, so you can claim the win.`;
+    } else {
+      text = `You’re playing on one screen, and it’s ${s.turn === 'red' ? 'Red' : 'Blue'}’s turn.`;
+      health = `Health: Red ${num(s.hp.red)}, Blue ${num(s.hp.blue)}`;
+    }
+    card(
+      el('h2', { textContent: late ? 'Claim the win?' : 'Continue your match?' }),
+      el('p', { textContent: text }),
+      health && el('p', { className: 'small', textContent: health }),
+      // Starting a new match now would give the win away, so it isn't offered beside the claim
+      late && button('Claim the win', 'gold', claim),
+      button(late ? 'Keep waiting' : 'Continue', late ? '' : 'gold', () => (online ? openShared(true) : openLocal(d))),
+      !late && button('Start a new match', '', () => {
+        if (!online) return openLocal({ first: 'red', ev: '', wins: d.wins });
+        sound.play('tap');
+        newCard();
+      }),
+      button('Back', 'plain', () => titleCard())
+    ).dataset.kind = 'ask-' + mode;
+    say((late ? 'Claim the win? ' : 'Continue your match? ') + text);
+  }
+
+  // Online, leaving a match for a new one is quitting, and the other player gets the win. So it asks once more.
+  function newCard() {
+    const d = net.data, foe = other(net.mySide()), seat = d.seats[foe];
+    // While it's the other player's turn, waiting may turn into a win instead
+    const hint = seat && d.t && Rules.replay(d.first, d.ev).turn === foe
+      ? `If ${seat.n || `the ${foe} knight`} doesn’t play by ${until(d.t)}, you can claim the win instead.` : '';
+    card(
+      el('h2', { textContent: 'Start a new match?' }),
+      el('p', { textContent: `${seat ? `This counts as a win for ${seat.n || `the ${foe} knight`}.` : 'This ends the match you were in.'} Both knights go back to 1,000 health.` }),
+      hint && el('p', { className: 'small', textContent: hint }),
+      button('Start a new match', 'gold', async () => {
+        sound.play('tap');
+        $('card').inert = true;
+        const m = net.data.m;
+        try {
+          await net.again(net.mySide());
+          if (net.data && net.data.m === m) await Promise.race([net.next(), new Promise(r => setTimeout(r, 4000))]);
+          if (screen === 'title') enterShared();
+        } catch {
+          $('card').inert = false;
+          note('That didn’t go through. Try again.');
+        }
+      }),
+      button('Back', 'plain', () => askCard('online'))
+    ).dataset.kind = 'new';
+  }
+
+  const days = Math.round(Rules.WAIT / 864e5) + ' days';
+  // Until when the other player can still take the turn, such as "Thursday 5:56 PM"
+  const until = t => new Date(t + Rules.WAIT).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+
+  // Has the other player left the turn unplayed for so long that this one may claim the win?
+  // This device's clock only decides what to show. The claim itself goes by the store's clock.
+  function overdue() {
+    const d = unfinished('online'), me = net.mySide();
+    return !!(d && d.t && d.seats[other(me)] && Rules.replay(d.first, d.ev).turn !== me && Date.now() - d.t >= Rules.WAIT);
+  }
+
+  // The match before this one may have ended without a last blow, by what the other player did.
+  // Said once, and never after a turn of one's own. live: it happened in the match on screen,
+  // so it is said here even if another tab has said it too.
+  function news(live) {
+    const d = net.data, me = net.mySide();
+    if (!me || told === d.m || (!live && store.get('kb-told') === String(d.m)) || Rules.lastSeenBy(me, d.first, d.ev)) return null;
+    if (d.quit && d.quit.to === net.key) return { won: true, n: d.quit.n, text: `${d.quit.n || 'Your opponent'} quit the match.` };
+    if (d.late && d.late.to === net.key) return { won: false, n: d.late.n, text: `You didn’t play for ${days}, so ${d.late.n || 'your opponent'} claimed the win.` };
+    return null;
+  }
+  function newsCard({ won, n, text }) {
+    const d = net.data, me = net.mySide(), foe = other(me), who = n || 'your opponent';
+    told = d.m;
+    offered = true;
+    store.set('kb-told', d.m);
+    if (screen === 'duel') {
+      // It happened in the middle of the match: stop everything and show who won
+      run++;
+      screen = 'won';
+      note('');
+      showDial(false);
+      $('skip').hidden = true;
+      scene.rate = 1;
+      scene.place(Rules.start(me));
+      scene.pose(won ? foe : me, 'slump', 320);
+      scene.crown(won ? me : foe);
+      if (won) sound.play('win');
+    }
+    const head = won ? 'You win' : `${n || 'Your opponent'} wins`;
+    card(
+      el('h2', { className: 'huge', textContent: head }),
+      el('p', { textContent: text }),
+      el('p', { className: 'small', textContent: `Duels won: you ${d.wins[me]}, ${who} ${d.wins[foe]}` }),
+      button('Next match', 'gold', () => {
+        sound.play('tap');
+        enterShared();
+      }),
+      button('Title screen', 'plain', title)
+    ).dataset.kind = 'won';
+    say(head + '. ' + text);
+  }
+
+  // The other player has been away for too long: take the win, if the store's clock agrees.
+  async function claim() {
+    const d = net.data, foe = other(net.mySide()), n = d.seats[foe].n, who = n || `The ${foe} knight`;
+    sound.play('tap');
+    run++;                    // or the loop would open the next match by itself
+    claiming = true;
+    $('card').inert = true;
+    let got;
+    try {
+      got = await net.again(other(foe), false, true);
+      if (got === 'done' && net.data.m === d.m) await Promise.race([net.next(), new Promise(r => setTimeout(r, 4000))]);
+    } catch { got = 'failed'; }
+    claiming = false;
+    $('card').inert = false;
+    if (got === 'done') return newsCard({ won: true, n, text: `${who} didn’t play for ${days}.` });
+    if (got === 'early') note(`Not yet. ${who} can still play until ${until(d.t)}.`);
+    if (got === 'played') note(`${who} is back.`);
+    if (got === 'failed') note('That didn’t go through. Try again.');
+    onNet();
+    if (screen === 'duel') loop();
+  }
+
+  /* ---------- Two players, one screen ---------- */
+
+  function openLocal(old) {
+    sound.play('tap');
+    begin({
+      mode: 'local', me: null, m: 1, names: {},
+      first: old ? old.first : 'red',
+      seed: old && Number.isInteger(old.seed) ? old.seed : Math.floor(Math.random() * 1e6),
+      ev: old ? old.ev : '',
+      wins: old && old.wins ? old.wins : { red: 0, blue: 0 }
+    });
+  }
+
+  /* ---------- Two players, online ---------- */
+
+  // straight: go on with an unfinished match without asking
+  function openShared(straight) {
+    sound.play('tap');
+    if (openWhenReady === 'resume') straight = true;
+    openWhenReady = false;
+    const d = net.data;
+    const said = news();
+    if (said) return newsCard(said);
+    if (!straight && unfinished('online')) return askCard('online');
+    if (net.mySide() || (d && d.seats.red && d.seats.blue && net.can === false)) enterShared();
+    else lobby();
+  }
+
+  function enterShared() {
+    const d = net.data, me = net.mySide();
+    if (!d) return lobby();
+    // Players see what they missed since their own last turn. Others join at the present.
+    // A finished duel isn't replayed: it opens on how it ended, with the loser already down.
+    let seen = d.ev.length;
+    if (me && Rules.replay(d.first, d.ev).phase !== 'over') {
+      let mark = null;
+      try { mark = JSON.parse(store.get('kb-seen') || 'null'); } catch { /* start from the last turn */ }
+      seen = Rules.lastSeenBy(me, d.first, d.ev);
+      if (mark && mark.m === d.m && mark.n <= d.ev.length) seen = Math.max(seen, mark.n);
+    }
+    begin({ mode: 'online', me, m: d.m, first: d.first, seed: d.m * 31 + 7, ev: d.ev.slice(0, seen), at: d.at.slice(0, seen), names: names(d), wins: d.wins });
+  }
+  const names = d => ({ red: d.seats.red ? d.seats.red.n : '', blue: d.seats.blue ? d.seats.blue.n : '' });
+
+  function lobby() {
+    run++;
+    screen = 'lobby';
+    game = null;
+    showDial(false);
+    root.dataset.screen = 'title';
+    if (!scene.crossed) scene.title();
+    lobbyCard();
+  }
+
+  function lobbyCard() {
+    const d = net.data, seat = side => d && d.seats[side];
+    const typed = $('knight-name'), name = typed ? typed.value : store.get('kb-name') || '';
+    const hadFocus = typed && document.activeElement === typed;
+    const both = seat('red') && seat('blue'), one = SIDES.find(seat);
+    const called = side => seat(side).n || (side === 'red' ? 'Red knight' : 'Blue knight');
+    const back = button('Back', 'plain', title);
+
+    if (net.can === false) {
+      card(
+        el('h2', { textContent: 'You can watch' }),
+        el('p', { textContent: web ? 'This match belongs to two other players.' : 'To play, ask the person who shared this page to invite you by email as an Editor.' }),
+        d && button('Watch the duel', 'gold', enterShared),
+        web && button('Start a match of your own', '', web.fresh), back
+      ).dataset.kind = 'lobby';
+      return;
+    }
+    if (both) {
+      card(
+        el('h2', { textContent: 'Both knights are taken' }),
+        el('p', { textContent: `${called('red')} is fighting ${called('blue')}.` }),
+        el('p', { className: 'small', textContent: `Already playing? Come back ${web ? 'in' : 'with the Claude account and'} ${web ? 'the ' : ''}browser you started on.` }),
+        button('Watch the duel', 'gold', enterShared),
+        web && button('Start a match of your own', '', web.fresh), back
+      ).dataset.kind = 'lobby';
+      return;
+    }
+    const input = el('input', { id: 'knight-name', type: 'text', maxLength: 12, value: name, placeholder: 'Your name', autocomplete: 'off', 'aria-label': 'Your name' });
+    const s = d && Rules.replay(d.first, d.ev);
+    const text = one
+      ? `${called(one)} has the ${one} knight${s.phase === 'defend' && s.turn !== one ? ' and has sent ' + strikes(s.incoming.length) : ''}.`
+      : 'Whoever sits down first strikes first.';
+    const pick = side => seat(side) ? null : button(one ? `Take the ${side} knight` : side === 'red' ? 'Red' : 'Blue', side, () => take(side, input.value));
+    card(
+      el('h2', { textContent: one ? 'One knight is free' : 'Choose your knight' }),
+      el('p', { textContent: text }), input,
+      el('div', { className: 'row' }, pick('red'), pick('blue')),
+      back
+    ).dataset.kind = 'lobby';
+    if (hadFocus) input.focus();
+  }
+
+  // Only a free knight can be taken: nobody can claim to be someone who already has one
+  async function take(side, name) {
+    name = name.replace(/\s+/g, ' ').trim().slice(0, 12);
+    store.set('kb-name', name);
+    sound.play('tap');
+    $('card').inert = true;
+    note('');
+    let got;
+    try { got = await net.sit(side, name); } catch { got = net.can === false ? 'no' : 'failed'; }
+    $('card').inert = false;
+    if (got === 'ok') {
+      // Our own write reaches us as a snapshot too: wait for it, briefly
+      for (let i = 0; i < 20 && !net.mySide(); i++) await Promise.race([net.next(), new Promise(r => setTimeout(r, 300))]);
+      if (net.mySide()) return enterShared();
+    }
+    if (got === 'taken') note('Someone just took that knight.');
+    if (got === 'busy') note('The other player is choosing right now. Try again in a moment.');
+    if (got === 'failed' || got === 'ok') note('That didn’t go through. Check your connection and try again.');
+    lobbyCard();
+  }
+
+  function onNet() {
+    if (claiming) return;
+    if (screen === 'title') {
+      if (openWhenReady && net.live) return openShared();
+      if ($('card').dataset.kind === 'title') titleCard();
+      else if ($('card').dataset.kind === 'ask-online') askCard('online');
+      else if ($('card').dataset.kind === 'new' && !$('card').inert && !unfinished('online')) titleCard();
+    } else if (screen === 'lobby') {
+      if ($('card').dataset.kind === 'lobby') lobbyCard();
+    } else if (screen === 'won') {
+      const said = news();
+      if (said) newsCard(said);
+    } else if (game && game.mode === 'online') {
+      if (net.data) {
+        // Someone started a new match, so this one is over, even in the middle of a spin
+        if (net.data.m !== game.m) {
+          const said = news(true);
+          if (said) return newsCard(said);
+          enterShared();
+          if (net.data.m !== net.started) note(game.me ? 'The other player started a new match.' : 'A new match has started.');
+          return;
+        }
+        game.names = names(net.data);
+        game.wins = net.data.wins;
+        hudNames();
+      }
+      if (net.state === 'lost') note('The online match stopped answering. Reload the page to go on.');
+      else if (net.trouble) note(net.can === false ? 'This page can’t save your moves here.' : 'Your last move isn’t saved yet. Still trying.');
+      if ($('card').dataset.kind === 'waiting') waitingCard();
+    }
+  }
+  const hudNames = () => SIDES.forEach(s => ($(s).querySelector('b').textContent = tag(s)));
+
+  /* ---------- The duel ---------- */
+
+  async function begin(g) {
+    const id = ++run;
+    screen = 'duel';
+    offered = true;
+    if (g.mode === 'local' || g.me) store.set('kb-last', g.mode);
+    g.s = Rules.replay(g.first, g.ev);
+    g.intro = -1;
+    game = g;
+    if (g.mode === 'local') keep();       // a new match replaces the saved one right away
+    hideCard();
+    note('');
+    // When the duel is already over, nobody squares up first and no health bar drains
+    const over = g.s.phase === 'over';
+    $('hud').classList.toggle('still', over);
+    hud();
+    root.dataset.screen = 'duel';
+    if (over) scene.crossed = false;
+    if (scene.crossed) await scene.squareUp();
+    if (id !== run) return;
+    scene.place(g.s);
+    loop();
+  }
+
+  function keep() {
+    if (game.mode === 'local') store.set('kb-local', JSON.stringify({ first: game.first, ev: game.ev, seed: game.seed, wins: game.wins }));
+    else store.set('kb-seen', JSON.stringify({ m: game.m, n: game.ev.length }));
+  }
+
+  async function loop() {
+    const id = ++run, on = () => id === run;
+    while (on()) {
+      const s = game.s;
+
+      // Moves that are saved but haven't been shown here yet
+      if (game.mode === 'online') {
+        const d = net.data;
+        if (!d) return title();
+        const ahead = d.ev.startsWith(game.ev), behind = game.ev.startsWith(d.ev);
+        if (d.m !== game.m || (!ahead && !behind)) return enterShared();
+        if (ahead && !behind) {
+          const n = game.ev.length;
+          await theirSpin(d.ev[n], d.at[n], d.ev.length - n, on);
+          continue;
+        }
+      }
+      scene.rate = 1;
+      $('skip').hidden = true;
+
+      if (s.phase === 'over') return resultCard();
+      const mine = game.mode === 'local' || (s.turn === game.me && net.can !== false);
+      if (!mine) {
+        showDial(false);
+        waitingCard();
+        await net.next();
+        continue;
+      }
+      if (game.intro !== s.turns) {
+        await intro();
+        if (!on()) return;
+        game.intro = s.turns;
+      }
+      const spec = face();
+      $('prompt').textContent = s.phase === 'attack' ? 'Tap to stop the sword' : 'Tap to stop the shield';
+      await sleep(dial.show(spec, s.turn) + 40);
+      if (!on()) return;
+      const letter = await dial.spin();
+      if (!on()) return;
+      await play(letter, true, Rules.mark(dial.angle));
+    }
+  }
+
+  // Gets the scene and the dial ready for the next spin.
+  function face() {
+    const s = game.s;
+    hideCard();
+    showDial(true);
+    status();
+    scene.pose(s.turn, s.phase === 'attack' ? 'ready' : 'guard', 260);
+    scene.mood(s.turn, s.phase === 'attack' ? 'fierce' : 'calm');
+    scene.turnTo(s.turn, 500);
+    const what = s.phase === 'attack' ? 'Stop the sword' : 'Stop the shield';
+    $('dial').setAttribute('aria-label', what);
+    return Rules.dial(s, game.seed);
+  }
+
+  async function theirSpin(letter, at, left, on) {
+    scene.rate = left > 2 ? 1.6 : 1.1;
+    $('skip').hidden = left < 3;
+    const spec = face();
+    $('prompt').textContent = '';
+    game.intro = -1;
+    await sleep(dial.show(spec, game.s.turn));
+    if (!on()) return;
+    await dial.ghost(letter, at, 620 / scene.rate);
+    if (!on()) return;
+    await play(letter, false, at);
+  }
+
+  // at: where the spin stopped, as Rules.mark gives it
+  async function play(letter, mine, at) {
+    const s = game.s, r = Rules.step(s, letter);
+    game.ev += letter;
+    if (game.at) game.at.push(at);
+    keep();
+    if (mine && game.mode === 'online') net.save(game.m, game.ev, game.at.slice());
+    sound.play('stop');
+    word(r);
+    $('prompt').textContent = '';
+    if (r.phase === 'attack' && letter !== 'm') status();
+    else if (letter === 'm') $('status').textContent = r.sent ? strikes(r.sent) + ' sent' : 'Nothing sent';
+    const id = run;
+    await sleep(110);
+    if (r.phase === 'defend') {
+      await scene.defend(r);
+      if (id !== run) return;
+      if (r.toAttack) {
+        // Same knight, but now with the sword
+        $('status').textContent = '';
+        ribbon(mine ? 'Strike back' : 'Attack', mine ? 'Until you miss' : nameOf(r.side), '#f5c851');
+        sound.play('draw');
+        dial.show(Rules.dial(s, game.seed), s.turn);
+        scene.pose(s.turn, 'ready', 300);
+        await sleep(760);
+      }
+      return;
+    }
+    if (letter !== 'm') return scene.strike(r.side, letter === 'c', r.index);
+    await scene.whiff(r.side, r.sent);
+    if (id !== run) return;
+    scene.turnTo(s.turn);
+    hud();
+    await sleep(420);
+  }
+
+  // A pause at the start of a turn, so that nobody is caught by a dial already spinning.
+  function intro() {
+    const s = game.s, online = game.mode === 'online', me = nameOf(s.turn), foe = nameOf(other(s.turn));
+    showDial(false);
+    hud();
+    scene.turnTo(s.turn);
+    if (s.phase === 'defend') scene.pose(s.turn, 'guard', 360);
+    let head = online ? 'Your turn' : `${me}, your turn`, text, go = 'Draw your sword';
+    if (s.phase === 'defend') {
+      const left = s.incoming.slice(s.at);
+      text = `${foe} sent ${strikes(left.length)}, worth ${num(sum(left))}. Block ${left.length === 1 ? 'it' : 'them'}, then strike back.`;
+      go = 'Raise your shield';
+    } else if (s.landed.length) {
+      text = `You have landed ${strikes(s.landed.length)}. Keep going until you miss.`;
+    } else if (!s.count) {
+      head = online ? 'You strike first' : `${me} strikes first`;
+      text = 'Tap to stop the sword on green. You keep striking until you miss.';
+    } else if (game.ev.endsWith('m')) text = `${foe} missed the first spin, so there is nothing to defend.`;
+    else text = 'Your defence is done. Now strike back.';
+    return new Promise(done => {
+      const b = button(go, 'gold', () => {
+        sound.play(s.phase === 'defend' ? 'turn' : 'draw');
+        done();
+        setTimeout(() => $('dial').focus({ preventScroll: true }), 60);
+      });
+      card(el('h2', { textContent: head }), el('p', { textContent: text }), b).dataset.kind = 'intro';
+      say(head + '. ' + text);
+    });
+  }
+
+  // Online, while the other player has the turn.
+  function waitingCard() {
+    const s = game.s, d = net.data, foe = nameOf(s.turn), out = s.phase === 'defend' ? s.incoming.slice(s.at) : [];
+    hud();
+    let head = `${foe}’s turn`, text, act, hint = '';
+    const sent = !s.count ? '' : out.length ? `You sent ${strikes(out.length)}, worth ${num(sum(out))}. `
+      : s.phase === 'attack' && !s.landed.length && game.ev.endsWith('m') ? 'You missed the first spin, so nothing was sent. ' : '';
+    const keep = s.turns ? 'Your turn is saved' : 'Your knight is saved';
+    if (!game.me) {
+      text = out.length ? `${strikes(out.length)} to defend, worth ${num(sum(out))}. You’ll see it here as it happens.` : 'You’ll see it here as it happens.';
+    } else if (net.can === false && s.turn === game.me) {
+      head = 'You can watch';
+      text = web ? 'Your moves aren’t being saved. Reload the page and try again.'
+        : 'This page can’t save your moves. Ask the person who shared it to invite you by email as an Editor.';
+    } else if (!d.seats[other(game.me)]) {
+      head = 'Now find an opponent';
+      text = `${sent}${keep}. ` + (web ? 'Use Share to send this match’s link. The first person to open it can take the other knight.'
+        : 'Use Share to invite someone by email as an Editor. With only the link they can watch, not play.');
+      act = platformButton('share', 'Share', 'gold');
+    } else if (overdue()) {
+      text = `${foe} hasn’t played for ${days}, so you can claim the win, or keep waiting.`;
+      act = button('Claim the win', 'gold', claim);
+    } else {
+      text = `${sent}${keep}, so you can close this page. When ${foe} plays, it shows up here.`;
+      // After a day, say what happens if nobody comes
+      if (d.t && Date.now() - d.t > 864e5) hint = `If ${foe} doesn’t play by ${until(d.t)}, you can claim the win.`;
+    }
+    card(el('h2', { textContent: head }), el('p', { textContent: text }), hint && el('p', { className: 'small', textContent: hint }), act).dataset.kind = 'waiting';
+  }
+
+  async function resultCard() {
+    const s = game.s, win = s.winner, lose = other(win), online = game.mode === 'online';
+    showDial(false);
+    hud();
+    const wins = { ...game.wins };
+    wins[win]++;
+    const mine = online && game.me === win;
+    const total = wins.red + wins.blue;
+    const again = button(online ? 'Rematch' : 'Fight again', 'gold', async () => {
+      sound.play('tap');
+      if (!online) {
+        // The loser strikes first
+        return begin({ ...game, first: lose, ev: '', wins, m: game.m + 1, seed: game.seed + 1 });
+      }
+      $('card').inert = true;
+      try {
+        const m = game.m;
+        await net.again(game.me);
+        if (net.data && net.data.m === m) await Promise.race([net.next(), new Promise(r => setTimeout(r, 4000))]);
+        if (game && game.m === m) enterShared();       // unless onNet has opened it already
+      } catch {
+        $('card').inert = false;
+        note('That didn’t go through. Try again.');
+      }
+    });
+    card(
+      el('h2', { className: 'huge', textContent: mine ? 'You win' : `${nameOf(win)} wins` }),
+      el('p', { textContent: `${num(s.hp[win])} health left after ${s.turns + 1} turns.` }),
+      total > 1 && el('p', { className: 'small', textContent: `Duels won: ${nameOf('red')} ${wins.red}, ${nameOf('blue')} ${wins.blue}` }),
+      (!online || game.me) && again,
+      // Only online: on one screen, everyone has just seen it
+      online && button('Watch the last turn', '', () => {
+        sound.play('tap');
+        // Goes back to where that turn began. The loop then shows every spin saved after it
+        const from = game.ev.lastIndexOf('m') + 1;
+        begin({ ...game, ev: game.ev.slice(0, from), at: game.at.slice(0, from) });
+      }),
+      button('Title screen', 'plain', title)
+    ).dataset.kind = 'result';
+    say(`${nameOf(win)} wins.`);
+    if (online) {
+      // The other player may start the rematch
+      const id = run, m = game.m;
+      while (id === run) {
+        await net.next();
+        if (id === run && net.data && net.data.m !== m) return enterShared();
+      }
+    }
+  }
+
+  $('skip').addEventListener('click', () => {
+    if (!game || game.mode !== 'online' || !net.data) return;
+    run++;
+    game.ev = net.data.ev;
+    game.at = net.data.at.slice();
+    game.s = Rules.replay(game.first, game.ev);
+    game.intro = -1;
+    keep();
+    scene.rate = 1;
+    dial.quiet();
+    scene.place(game.s);
+    hud();
+    loop();
+  });
+
+  /* ---------- Rules and menu ---------- */
+
+  function rules() {
+    $('rules').showModal();
+    $('rules-h').focus({ preventScroll: true });
+    $('rules').scrollTop = 0;
+  }
+
+  function menu(view) {
+    const box = $('menu-body'), close = () => $('menu').close();
+    const playing = game && (game.mode === 'local' || game.me);
+    if (view === 'restart' || view === 'leave') {
+      const restart = view === 'restart';
+      // Online, either one is quitting once the match has begun, unless the other player has been away for too long
+      const late = game.mode === 'online' && overdue(), foe = nameOf(other(game.me));
+      const quits = game.mode === 'online' && unfinished('online') && net.data.seats[other(game.me)];
+      const cost = late ? `${foe} hasn’t played for ${days}, so this counts as a win for you. ` : quits ? `This counts as a win for ${foe}. ` : '';
+      box.replaceChildren(
+        el('h2', { textContent: restart ? 'Restart this duel?' : 'Give up your knight?' }),
+        el('p', { textContent: cost + (restart ? 'Both knights go back to 1,000 health.' : 'Anyone who can play here will be able to take your knight.') }),
+        button(restart ? 'Restart' : 'Give it up', 'gold', async () => {
+          close();
+          try {
+            if (!restart) {
+              const me = game.me, begun = unfinished('online');
+              title();
+              // Only a claim can be turned down, and then nothing has changed
+              if (begun && /early|played/.test(await net.again(me, true, late))) return note('You can’t claim the win yet, so you still have your knight.');
+              if (net.mySide() === me) await net.leave(me);
+              return;
+            }
+            if (game.mode === 'local') return begin({ ...game, first: 'red', ev: '', seed: game.seed + 1 });
+            if (late) return claim();
+            await net.again(game.me);
+          } catch { note('That didn’t go through. Try again.'); }
+        }),
+        button('Cancel', 'plain', () => menu())
+      );
+      return;
+    }
+    box.replaceChildren(...[
+      button('How to play', '', () => { close(); rules(); }),
+      playing && button('Restart the duel', '', () => menu('restart')),
+      playing && game.mode === 'online' && button('Give up my knight', '', () => menu('leave')),
+      game && button('Title screen', '', () => { close(); title(); }),
+      el('div', { className: 'links' },
+        button(sound.on ? 'Sound on' : 'Sound off', 'plain', () => { sound.toggle(); sound.play('tap'); menu(); }),
+        platformButton('share', 'Share', 'plain', close),
+        platformButton('comment', 'Comment', 'plain', close)),
+      button('Close', 'plain', close)
+    ].filter(Boolean));
+  }
+  $('menu-btn').addEventListener('click', () => {
+    sound.play('tap');
+    menu();
+    $('menu').showModal();
+  });
+  for (const d of [$('menu'), $('rules')]) {
+    d.addEventListener('click', e => {
+      const r = d.getBoundingClientRect();
+      if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+    });
+    d.querySelector('.close')?.addEventListener('click', () => d.close());
+  }
+
+  /* ---------- Stopping the dial ---------- */
+
+  // iPhones only allow sound once a finger lifts, other browsers as it lands
+  for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(type, () => sound.wake(), { passive: true, capture: true });
+
+  const open = () => $('menu').open || $('rules').open;
+  addEventListener('pointerdown', e => {
+    if (open() || !e.isPrimary || (e.target.closest && e.target.closest('button:not(#dial), input, a'))) return;
+    dial.press(e.timeStamp);
+  }, { passive: true });
+  addEventListener('keydown', e => {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    if (open() || (e.target.closest && e.target.closest('button:not(#dial), input, a'))) return;
+    if (dial.state === 'spin') e.preventDefault();
+    if (!e.repeat) dial.press(e.timeStamp);
+  });
+  addEventListener('contextmenu', e => e.target.closest('#dial, #arena') && e.preventDefault());
+
+  // Days may have passed since this page was last looked at
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && net.live) onNet(); });
+
+  /* ---------- Size, fonts, clock ---------- */
+
+  let size = '';
+  function layout() {
+    const W = root.clientWidth, H = root.clientHeight;
+    if (W < 40 || H < 40) return;
+    // An on-screen keyboard shrinks the page: leave the arena alone
+    if (size && document.activeElement && document.activeElement.id === 'knight-name' && +size.split('x')[0] === W) return;
+    if (size === W + 'x' + H) return;
+    size = W + 'x' + H;
+    const px = window.devicePixelRatio || 1;
+    const L = scene.layout(W, H, Math.min(px, 3, Math.sqrt(3.4e6 / (W * H))), Math.min(px, 2, Math.sqrt(4.2e6 / (W * H))));
+    scene.stand();
+    dial.size(L.dial.r * 2, Math.min(px, 3));
+    for (const [k, v] of Object.entries({ '--dx': L.dial.x, '--dy': L.dial.y, '--dr': L.dial.r, '--ground': L.ground })) root.style.setProperty(k, v.toFixed(1) + 'px');
+    root.classList.toggle('wide', L.wide);
+    fitTitle();
+  }
+  // As large as it can be on one line, above the knights, in whichever font has loaded
+  function fitTitle() {
+    if (!scene.L) return;
+    const h = $('title').firstElementChild, { W, ground, k, wide } = scene.L, H = scene.L.H;
+    root.style.setProperty('--h1', '100px');
+    const r = document.createRange();
+    r.selectNodeContents(h);
+    const across = 100 * (W - 34) / (r.getBoundingClientRect().width || 600);
+    const top = parseFloat(getComputedStyle($('title')).paddingTop), room = wide ? H * .25 : ground - 180 * k - top;
+    const line = room - 26 >= 44;
+    root.style.setProperty('--h1', Math.min(104, across, H * (wide ? .15 : .11), line ? (room - 26) / 1.02 : room / 1.02).toFixed(1) + 'px');
+    $('title').lastElementChild.hidden = !line;
+  }
+  let settling = 0;
+  addEventListener('resize', () => {
+    clearTimeout(settling);
+    settling = setTimeout(layout, 120);
+  });
+
+  function pictures() {
+    const s = Rules.start('red'), px = Math.min(window.devicePixelRatio || 1, 3);
+    for (const [id, side, spec, angle] of [
+      ['pic-attack', 'red', Rules.dial(s, 1), 78],
+      ['pic-defend', 'blue', Rules.dial(Rules.replay('red', 'hm'), 3), 300]
+    ]) {
+      const d = new KB.Dial($(id));
+      d.size(168, px);
+      d.still(spec, side, angle);
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    scene.update(dt);
+    scene.draw();
+    dial.frame(now);
+    requestAnimationFrame(frame);
+  }
+
+  function start(was) {
+    layout();
+    title();
+    root.classList.add('ready');
+    requestAnimationFrame(frame);
+    net.connect();
+    pictures();
+    // A new version of the page reloads it: go back to where this player was
+    if (was && was.name) store.set('kb-name', String(was.name).slice(0, 12));
+    if (was && was.mode === 'local' && was.local) openLocal(was.local);
+    else if (was && was.mode === 'online') openWhenReady = 'resume';
+    // Words painted on the dials and the title's size wait for the real typeface
+    const sheet = $('fonts'), redraw = () => Promise.all(['700 30px "Grenze Gotisch"', '800 40px "Grenze Gotisch"'].map(f => document.fonts.load(f, 'Hit')))
+      .then(() => { dial.widths = {}; dial.stored = ''; dial.dirty = true; pictures(); fitTitle(); }).catch(() => {});
+    if (sheet && document.fonts) sheet.dataset.ready ? redraw() : sheet.addEventListener('load', redraw);
+  }
+
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({
+    mode: game ? game.mode : screen === 'lobby' ? 'online' : null,
+    name: $('knight-name') ? $('knight-name').value : '',
+    local: game && game.mode === 'local' ? { first: game.first, ev: game.ev, seed: game.seed, wins: game.wins } : null
+  }));
+  if (hot && hot.ready) hot.ready(start);
+  else start((hot && hot.data) || {});
+
+  // For testing from the console
+  KB.debug = { scene, dial, net, sound, get game() { return game; } };
+})();
+</script>
+</body>
+</html>
