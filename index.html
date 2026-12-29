@@ -2973,7 +2973,7 @@ dialog h3{font-size:30px}
         if (!sure && !snap.exists && !this.live) return;       // nothing remembered is not the same as nothing saved
         this.changed({
           state: 'on', late: false, live: this.live || sure,
-          data: clean(snap.exists ? snap.data() : null)
+          data: this.withMine(clean(snap.exists ? snap.data() : null))
         });
       }, () => {
         clearTimeout(slow);
@@ -3074,6 +3074,30 @@ dialog h3{font-size:30px}
       const b = this.base, d = b && Date.now() - b.d;
       return !!b && performance.now() - b.p < 60000 && d >= 0 && d < 60000;
     }
+    // After a pause, this page may have missed that the match ended: look at the clock, then at the match, once at a time.
+    // In that order, a device that falls asleep in between has to look again.
+    look() {
+      return this.looking = this.looking || (async () => {
+        await this.clock();
+        const snap = await this.doc.get(), now = clean(snap.exists ? snap.data() : null);
+        if (now && this.data && now.m !== this.data.m) this.changed({ data: now });
+      })().finally(() => (this.looking = null));
+    }
+    // Adds the spins that this device noted but couldn't save before the page was closed, and saves them now.
+    withMine(d) {
+      let p = null;
+      try { p = JSON.parse(store.get('kb-mine') || 'null'); } catch { /* nothing noted */ }
+      if (!d || !p || !this.mySide(d)) return d;
+      if (p.m !== d.m || typeof p.ev !== 'string' || d.ev.startsWith(p.ev)) {       // saved already, or for another match
+        store.drop('kb-mine');
+        return d;
+      }
+      if (!p.ev.startsWith(d.ev)) return d;
+      const mine = clean({ ...d, ev: p.ev, at: p.at });
+      if (mine.ev !== p.ev) return d;
+      if (!this.unsaved && !this.saving) this.save(p.m, p.ev, mine.at);
+      return mine;
+    }
     // The time by the store's own clock, so that changing a device's date helps nobody.
     // It is read from a one-second lease, which says when it ends.
     async clock() {
@@ -3088,8 +3112,10 @@ dialog h3{font-size:30px}
     }
 
     // Saves the letters so far and their stops. Writes go one at a time, always the newest.
+    // They are noted on this device first, so that closing the page at once doesn't undo a spin.
     save(m, ev, at) {
       this.unsaved = { m, ev, at };
+      store.set('kb-mine', JSON.stringify(this.unsaved));
       if (!this.saving) this.saving = this.flush().finally(() => (this.saving = null));
     }
     async flush() {
@@ -3098,15 +3124,12 @@ dialog h3{font-size:30px}
         this.unsaved = null;
         if (this.data && this.data.m !== what.m) continue;     // a new match has begun: this spin was for the old one
         try {
-          // After a pause, this page may have missed that the match ended: look before writing
-          if (!this.recent()) {
-            const snap = await this.doc.get(), now = clean(snap.exists ? snap.data() : null);
-            if (now && now.m !== what.m) {
-              this.changed({ data: now });
-              continue;
-            }
-          }
+          // Mostly done by now, while the dial was spinning. If one was still under way, it may be out of date
+          if (!this.recent() || this.looking) await this.look();
+          if (!this.recent()) await this.look();
+          if (this.data && this.data.m !== what.m) continue;
           await this.doc.update({ ...what, t: await this.clock() });
+          if (!this.unsaved) store.drop('kb-mine');
           if (this.trouble) this.changed({ trouble: false });
         } catch (e) {
           if (e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'not_granted' || e.code === 'quota_exceeded')) {
@@ -3114,6 +3137,7 @@ dialog h3{font-size:30px}
             return;
           }
           this.unsaved = this.unsaved || what;
+          this.base = null;                            // look again before the next try
           this.changed({ trouble: true });
           await pause(1500 + Math.random() * 1500);
         }
@@ -3151,7 +3175,7 @@ dialog h3{font-size:30px}
   // What this device has seen of a match is kept for each room
   for (const f of ['get', 'set', 'drop']) {
     const old = store[f];
-    store[f] = (k, v) => old(k === 'kb-seen' || k === 'kb-told' ? k + '-' + room : k, v);
+    store[f] = (k, v) => old(['kb-seen', 'kb-told', 'kb-mine'].includes(k) ? k + '-' + room : k, v);
   }
 
   // The game knows Claude's names for what can go wrong
@@ -3190,7 +3214,12 @@ dialog h3{font-size:30px}
         return {
           get: () => fs.getDoc(r).then(shown).catch(fail),
           set: d => fs.setDoc(r, d).catch(fail),
-          update: d => fs.setDoc(r, d, { merge: true }).catch(fail),
+          // Merges nested objects, as Claude's update does. A move that comes too late, for a match that has ended, is dropped
+          update: d => fs.runTransaction(base, async tx => {
+            const now = (await tx.get(r)).data();
+            if (now && d.m < now.m) throw Error('That match has ended.');
+            tx.set(r, d, { merge: true });
+          }).catch(fail),
           onSnapshot: (next, error) => fs.onSnapshot(r, { includeMetadataChanges: true }, s => next(shown(s)), e => error && error(problem(e))),
           async acquire({ holder, ttlMs }) {
             try {
@@ -3812,6 +3841,7 @@ dialog h3{font-size:30px}
       $('prompt').textContent = s.phase === 'attack' ? 'Tap to stop the sword' : 'Tap to stop the shield';
       await sleep(dial.show(spec, s.turn) + 40);
       if (!on()) return;
+      if (game.mode === 'online' && !net.recent()) net.look().catch(() => {});     // so that the spin itself is saved at once
       const letter = await dial.spin();
       if (!on()) return;
       await play(letter, true, Rules.mark(dial.angle));
