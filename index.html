@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Knight Battle</title>
-<meta name="claude:search" content="Knight Battle, a playable two-player, turn-based duel between a red knight at sunset and a blue knight at moonrise. Players tap to stop a spinning sword or shield on a dial: hit, crit or miss, then block, deflect or be struck. Play together on one screen, or play online with saved turns and pick an unfinished match back up later. An animated cartoon fighting game with timing-based attacks, health bars and hanging swords.">
+<meta name="claude:search" content="Knight Battle, a playable two-player, turn-based duel between a red knight at sunset and a blue knight at moonrise. Players tap to stop a spinning sword or shield on a dial: hit, crit or miss, then block, deflect or be struck. Five crits in a row earn flaming or concussive swords. Play together on one screen, or play online with saved turns and pick an unfinished match back up later. An animated cartoon fighting game with timing-based attacks, health bars and hanging swords.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,9 +54,9 @@ html[data-screen=duel] #title{opacity:0;transform:translateY(-24px)}
 <header id="title"><h1>Knight Battle</h1><p>A turn-based duel for two knights</p></header>
 
 <style>
-#hud{position:absolute;inset:0 0 auto;padding:9px 12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:62px;max-width:1180px;margin:auto;transition:opacity .25s,transform .25s;pointer-events:none}
+#hud{position:absolute;inset:0 0 auto;padding:calc(9px + var(--top,0px)) 12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:62px;max-width:1180px;margin:auto;transition:opacity .25s,transform .25s;pointer-events:none}
 html:not([data-screen=duel]) #hud{opacity:0;transform:translateY(-24px)}
-#hud section{display:grid;grid-template:"n h" auto "b b" auto/minmax(0,1fr) auto;align-items:baseline;column-gap:8px;text-shadow:var(--edge)}
+#hud section{position:relative;display:grid;grid-template:"n h" auto "b b" auto/minmax(0,1fr) auto;align-items:baseline;column-gap:8px;text-shadow:var(--edge)}
 #hud b{grid-area:n;font:700 19px/1.2 var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:2px 3px}
 #hud output{grid-area:h;font:700 27px/1 var(--display);font-variant-numeric:tabular-nums;padding-right:4px}
 #blue{grid-template:"h n" auto "b b" auto/auto minmax(0,1fr)!important}
@@ -73,16 +73,23 @@ html:not([data-screen=duel]) #hud{opacity:0;transform:translateY(-24px)}
 #hud.still i{transition:none}
 #hud .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 1px),rgba(16,19,28,.42) calc(5% - 1px) 5%)}
 #hud section:not(.turn) b,#hud section:not(.turn) output{opacity:.78}
+/* On fire: a flame at the outer end of the bar, with what it will take next */
+#hud em{position:absolute;left:-8px;top:25px;width:40px;height:46px;display:grid;place-items:end center;font:800 17px/1 var(--display);animation:flicker .5s infinite alternate ease-in-out;transform-origin:50% 90%}
+#hud em[hidden]{display:none}
+#hud em svg{position:absolute;inset:0}
+#hud em span{position:relative;padding-bottom:5px}
+#blue em{left:auto;right:-8px}
+@keyframes flicker{0%{transform:scale(1,.95) rotate(-2deg)}100%{transform:scale(.97,1.06) rotate(2deg)}}
 #hud .turn .bar{box-shadow:0 0 0 3px var(--gold),0 6px 0 rgba(16,19,28,.5)}
 #hud .hit{animation:knock .32s}
 @keyframes knock{0%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}100%{transform:none}}
-#menu-btn{position:absolute;top:9px;left:50%;margin-left:-24px;width:48px;height:52px;padding:0;border:0;background:none;cursor:pointer}
+#menu-btn{position:absolute;top:calc(9px + var(--top,0px));left:50%;margin-left:-24px;width:48px;height:52px;padding:0;border:0;background:none;cursor:pointer}
 html:not([data-screen=duel]) #menu-btn{display:none}
 #menu-btn svg{display:block;width:100%;height:100%}
 </style>
 <div id="hud">
-  <section id="red" aria-label="Red knight’s health"><b>Red</b><output>1,000</output><div class="bar"><i class="lost"></i><i class="life"></i></div></section>
-  <section id="blue" aria-label="Blue knight’s health"><b>Blue</b><output>1,000</output><div class="bar"><i class="lost"></i><i class="life"></i></div></section>
+  <section id="red" aria-label="Red knight’s health"><b>Red</b><output>1,000</output><div class="bar"><i class="lost"></i><i class="life"></i></div><em role="img" hidden><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2C22 10 33 14 36 26C39 37 31 44 20 44S1 37 4 26C5.500 20 9 18 9 12C13 14 14 17 14.500 20C18 15 19 9 20 2Z" fill="#d61f26" stroke="#10131c" stroke-width="3" stroke-linejoin="round"/><path d="M21 14C23 20 30 23 31 31C32 38 27 41 20 41S8 38 9 31C10 27 12 26 13 23C15 25 16 27 16.500 29C19 25 20 20 21 14Z" fill="#ff6a24"/></svg><span></span></em></section>
+  <section id="blue" aria-label="Blue knight’s health"><b>Blue</b><output>1,000</output><div class="bar"><i class="lost"></i><i class="life"></i></div><em role="img" hidden><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2C22 10 33 14 36 26C39 37 31 44 20 44S1 37 4 26C5.500 20 9 18 9 12C13 14 14 17 14.500 20C18 15 19 9 20 2Z" fill="#d61f26" stroke="#10131c" stroke-width="3" stroke-linejoin="round"/><path d="M21 14C23 20 30 23 31 31C32 38 27 41 20 41S8 38 9 31C10 27 12 26 13 23C15 25 16 27 16.500 29C19 25 20 20 21 14Z" fill="#ff6a24"/></svg><span></span></em></section>
 </div>
 <button id="menu-btn" type="button" aria-label="Menu"><svg viewBox="0 0 48 52" aria-hidden="true"><path d="M5 7q19-6 38 0v19q0 14-19 22Q5 40 5 26z" fill="#f4f6fa" stroke="#10131c" stroke-width="3" stroke-linejoin="round"/><path d="M24 4.500q10 0 19 2.500v19q0 14-19 22z" fill="#aab4c6"/><path d="M14 17h20M14 24h20M14 31h20" stroke="#10131c" stroke-width="3.500" stroke-linecap="round"/><path d="M5 7q19-6 38 0v19q0 14-19 22Q5 40 5 26z" fill="none" stroke="#10131c" stroke-width="3" stroke-linejoin="round"/></svg></button>
 
@@ -93,9 +100,8 @@ html:not([data-screen=duel]) #menu-btn{display:none}
 #dial:focus-visible{outline:none}
 #dial:focus-visible canvas{border-radius:50%;box-shadow:inset 0 0 0 4px #fff}
 #status,#prompt{position:absolute;left:0;right:0;text-align:center;font-weight:700;font-size:21px;line-height:1.15;text-shadow:var(--edge);padding:0 14px;pointer-events:none}
-#status{top:calc(var(--dy,70%) - var(--dr,150px) - 40px)}
+#status{top:calc(70px + var(--top,0px))}
 #prompt{top:calc(var(--dy,70%) + var(--dr,150px) + 13px)}
-.wide #status{top:calc(var(--dy) - var(--dr) - 38px)}
 #word{position:absolute;width:max-content;left:var(--dx,50%);top:var(--dy,70%);transform:translate(-50%,-50%);opacity:0;pointer-events:none;color:var(--ink);text-align:center;filter:drop-shadow(0 5px 0 rgba(16,10,28,.45))}
 #word div{background:var(--ink);padding:4px 5px;clip-path:polygon(0 0,100% 0,calc(100% - 20px) 50%,100% 100%,0 100%,20px 50%)}
 #word p{background:var(--c,#fff);padding:.16em .82em .23em;font-size:max(34px,calc(var(--dr,156px)*.36));clip-path:polygon(0 0,100% 0,calc(100% - 20px) 50%,100% 100%,0 100%,20px 50%);display:grid;white-space:nowrap}
@@ -103,6 +109,7 @@ html:not([data-screen=duel]) #menu-btn{display:none}
 #word span{font-weight:700;font-size:max(15px,.36em);line-height:1.1}
 #word.show{animation:word .82s both}
 #word.big{animation:word-big 1s both}
+#word.long{animation-duration:1.75s}
 @keyframes word{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-7deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(-3deg)}26%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-62%) scale(.96) rotate(-3deg)}}
 @keyframes word-big{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-9deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.38) rotate(-4deg)}26%,82%{opacity:1;transform:translate(-50%,-50%) scale(1.18) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-62%) scale(1.1) rotate(-4deg)}}
 @media(prefers-reduced-motion:reduce){#word.show{animation:none!important;opacity:1}}
@@ -115,10 +122,10 @@ html:not([data-screen=duel]) #menu-btn{display:none}
 <button id="skip" class="btn plain" type="button" hidden>Skip to now</button>
 
 <style>
-#lower{position:absolute;left:0;right:0;top:calc(var(--ground,55%) + 6px);bottom:0;display:grid;place-items:center;align-items:safe center;padding:6px 16px 12px;pointer-events:none}
+#lower{position:absolute;left:0;right:0;top:calc(var(--ground,55%) + 6px);bottom:0;display:flex;flex-direction:column-reverse;align-items:center;padding:6px 16px 12px;pointer-events:none}
 .wide #lower{top:74px}
 .wide[data-screen=title] #lower{top:clamp(96px,24vh,210px)}
-#card{position:relative;isolation:isolate;display:grid;justify-items:center;gap:13px;width:min(100%,380px);text-align:center;opacity:0;transform:scale(.94);transition:opacity .16s,transform .22s;pointer-events:none}
+#card{position:relative;isolation:isolate;display:grid;justify-items:center;margin-block:auto;gap:13px;width:min(100%,380px);text-align:center;opacity:0;transform:scale(.94);transition:opacity .16s,transform .22s;pointer-events:none}
 #card.show{opacity:1;transform:none;pointer-events:auto}
 #card::before{content:"";position:absolute;inset:-16% -20%;z-index:-1;background:radial-gradient(closest-side,rgba(26,8,30,.74) 50%,rgba(26,8,30,0))}
 #card h2{font-size:42px;overflow-wrap:anywhere}
@@ -135,7 +142,7 @@ claude-share:not([hidden]),claude-comment:not([hidden]){display:block}
 #note{position:absolute;left:50%;bottom:14px;transform:translate(-50%,20px);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;font-weight:600;font-size:18px;padding:10px 16px 12px;border-radius:10px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:3;text-align:center}
 #note.show{opacity:1;transform:translate(-50%,0)}
 @media(max-height:480px){#card{gap:7px}#card h2{font-size:30px}#card p{font-size:17px}.btn{min-height:44px;font-size:21px;padding:6px 16px 11px}.wide[data-screen=title] #lower{top:58px}}
-@media(max-height:640px) and (max-width:639px){#card{gap:9px}#card h2{font-size:35px}#card p{font-size:18px}.btn{min-height:48px;font-size:22px;padding:8px 18px 13px}}
+@media(max-height:760px) and (max-width:639px){#card{gap:9px}#card h2{font-size:35px}#card p{font-size:18px}.btn{min-height:48px;font-size:22px;padding:8px 18px 13px}}
 </style>
 <div id="lower"><section id="card" aria-live="off"></section></div>
 <p id="note" role="status"></p>
@@ -158,6 +165,7 @@ dialog h3{font-size:30px}
 #rules dl div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:start}
 #rules dt{font:700 21px/1.2 var(--display);text-align:center;border:2.500px solid var(--ink);border-radius:7px;padding:1px 0 4px}
 #rules dd{margin:0;padding-top:3px}
+#rules .perks div{grid-template-columns:112px minmax(0,1fr)}
 #rules ol{margin:8px 0 0;padding-left:24px;display:grid;gap:5px}
 #rules .close{margin:18px auto 0;display:block}
 @media(min-width:600px){#rules .how{grid-template-columns:188px minmax(0,1fr)}#rules canvas{grid-row:span 1}}
@@ -192,6 +200,18 @@ dialog h3{font-size:30px}
       <p>These zones stay the same size, however many strikes are coming.</p>
     </div>
   </section>
+  <section class="how">
+    <canvas id="pic-perks" role="img" aria-label="Two swords, one with purple rings around it, one in flames"></canvas>
+    <div>
+      <h3>Five crits in a row</h3>
+      <p>Land five crits in a row in one turn, and those swords get one of two perks. Which one is down to luck, half and half. More crits in the same streak get it too.</p>
+      <dl class="perks">
+        <div><dt style="background:#c194ff">Concussive</dt><dd>Against these swords, the other knight’s shield keeps turning for a moment after the tap. This lasts for one defence.</dd></div>
+        <div><dt style="background:#ff7a4a">Flaming</dt><dd>Once the other knight has defended, the fire takes 25 health a turn, for 5 turns.</dd></div>
+      </dl>
+      <p>Fires add up: as many as five can burn on one knight, for 125 health a turn.</p>
+    </div>
+  </section>
   <section class="how" style="display:block">
     <h3>Your turn</h3>
     <ol><li>Defend against every strike sent to you.</li><li>Attack until you miss.</li><li>What you landed is sent, and the other knight’s turn begins.</li></ol>
@@ -206,6 +226,7 @@ dialog h3{font-size:30px}
 
    A whole duel is one string of letters, one per spin:
      attack   h hit    c crit      m miss (ends the turn)
+              f, k     also a crit: the one that earned a perk, flaming or concussive
      defend   b block  d deflect   s struck
    The state of the duel is worked out by replaying that string. Where each spin
    stopped is saved beside it (see net.js), so the other player sees the same near
@@ -217,7 +238,7 @@ dialog h3{font-size:30px}
   /* ---------- Numbers you may want to tune ---------- */
 
   const HEALTH = 1000;
-  const DAMAGE = { h: 50, c: 75 };
+  const DAMAGE = { h: 50, c: 75, f: 75, k: 75 };
 
   // Attack dial, in degrees. Index = hits and crits already landed this turn.
   // Whatever is left of the circle is the red miss zone.
@@ -239,6 +260,18 @@ dialog h3{font-size:30px}
   // Turning speed, in degrees per second.
   const SPEED = { attack: 460, defend: 560 };
 
+  // Perks. This many crits in a row earn one, at most one a turn, and every sword of that streak carries it.
+  // Which of the two it is comes down to chance. The letter of the crit that earned it says which,
+  // so both players see the same one, and a reload can't toss again.
+  const STREAK = 5;
+  const FLAMING = .5;       // the chance of f. Otherwise it is k
+  // f, flaming: they set the knight they are sent to on fire once he has defended against everything.
+  // A fire hurts him once in each of his turns, for this many turns. No more than `most` burn at once:
+  // one more would put out the oldest.
+  const FIRE = { damage: 25, turns: 5, most: 5 };
+  // k, concussive: against these, the shield runs on for this long after the tap. In ms.
+  const LAG = 350;
+
   // Online: this long without a spin from the player whose turn it is, and the other one may claim the win. In ms.
   const WAIT = 3 * 24 * 60 * 60 * 1000;
 
@@ -255,13 +288,37 @@ dialog h3{font-size:30px}
       incoming: [],         // strikes the knight on turn has to defend
       at: 0,                // which of them is next
       landed: [],           // strikes landed so far this turn, not sent yet
+      auras: { incoming: [], landed: [] },     // for each of those strikes: '', 'f' or 'k'
+      streak: 0,            // crits in a row, up to now
+      perk: '',             // what the streak of this turn has earned
+      fires: { red: [], blue: [] },            // for each fire on a knight, how many more times it will hurt
       turns: 0,             // finished turns
       count: 0,             // letters played
       winner: null
     };
   }
 
+  // Is the next crit the one that earns a perk?
+  const ripe = s => s.phase === 'attack' && !s.perk && s.streak + 1 >= STREAK;
+
+  // The letter to play for a spin that stopped on `letter`. This is where chance picks the perk.
+  const toss = (s, letter, luck = Math.random()) => (letter === 'c' && ripe(s) ? (luck < FLAMING ? 'f' : 'k') : letter);
+
+  // The knight who is about to attack has nothing left to defend: now every fire on him hurts once.
+  function burn(s, side, out) {
+    const damage = FIRE.damage * s.fires[side].length;
+    if (!damage) return;
+    s.hp[side] = Math.max(0, s.hp[side] - damage);
+    s.fires[side] = s.fires[side].map(left => left - 1).filter(Boolean);
+    out.burn = { side, damage, over: s.hp[side] === 0 };
+    if (!out.burn.over) return;
+    s.phase = 'over';
+    s.winner = other(side);
+    s.burnt = true;         // it was the fire that ended it
+  }
+
   // Plays one letter. Changes s, and returns what happened, for the animation.
+  // out.before: health and fires as they were after the strike, but before anything burned.
   function step(s, letter) {
     const me = s.turn, foe = other(me);
     const out = { letter, side: me, foe, phase: s.phase, damage: 0, hurt: null };
@@ -279,34 +336,54 @@ dialog h3{font-size:30px}
       }
       s.at++;
       s.count++;
+      out.before = { hp: { ...s.hp }, fires: { ...s.fires } };
       if (out.hurt && s.hp[out.hurt] === 0) {
         s.phase = 'over';
         s.winner = other(out.hurt);
         out.over = true;
       } else if (s.at === s.incoming.length) {
+        if (s.auras.incoming.includes('f')) {
+          s.fires[me] = [...s.fires[me], FIRE.turns].slice(-FIRE.most);
+          out.lit = true;
+        }
         s.phase = 'attack';
         s.incoming = [];
+        s.auras.incoming = [];
         s.at = 0;
-        out.toAttack = true;
+        burn(s, me, out);
+        out.toAttack = s.phase === 'attack';
       }
       return out;
     }
 
-    if (!'hcm'.includes(letter)) return null;
+    const perk = letter === 'f' || letter === 'k';
+    if (!'hcmfk'.includes(letter) || (perk && !ripe(s))) return null;
     s.count++;
     if (letter === 'm') {
       s.incoming = s.landed;
       s.landed = [];
+      s.auras = { incoming: s.auras.landed, landed: [] };
+      s.streak = 0;
+      s.perk = '';
       s.at = 0;
       s.turn = foe;
       s.phase = s.incoming.length ? 'defend' : 'attack';
       s.turns++;
       out.sent = s.incoming.length;
+      out.before = { hp: { ...s.hp }, fires: { ...s.fires } };
+      if (!out.sent) burn(s, foe, out);
       return out;
     }
     s.landed.push(DAMAGE[letter]);
+    s.auras.landed.push('');
+    s.streak = letter === 'h' ? 0 : s.streak + 1;
+    if (perk) s.perk = out.perk = letter;
+    // The whole streak carries the perk, and so does every crit that goes on with it
+    if (s.perk && s.streak >= STREAK) s.auras.landed.fill(s.perk, -s.streak);
     out.strike = DAMAGE[letter];
     out.index = s.landed.length - 1;
+    out.streak = s.streak;
+    out.aura = s.auras.landed[out.index];
     return out;
   }
 
@@ -325,7 +402,7 @@ dialog h3{font-size:30px}
       const r = step(s, c);
       if (!r) break;
       if (r.letter === 'm' && r.side === side) seen = s.count;
-      if (r.side === side && r.over) seen = s.count;
+      if (r.side === side && s.phase === 'over') seen = s.count;
     }
     return seen;
   }
@@ -359,8 +436,11 @@ dialog h3{font-size:30px}
     const at = opening ? 28 : r() * 360;        // the easy first spin always looks the same
     const clockwise = opening || r() < 0.5;
     const green = turn.a.size + turn.b.size;
+    const aura = (s.phase === 'defend' && s.auras.incoming[s.at]) || '';
     return {
       kind: s.phase,
+      aura,                                     // of the sword that is coming
+      lag: aura === 'k' ? LAG : 0,
       zones: [
         { letter: turn.a.letter, from: at, size: turn.a.size },
         { letter: turn.b.letter, from: at + turn.a.size, size: turn.b.size },
@@ -385,14 +465,14 @@ dialog h3{font-size:30px}
   // Turns a saved stop back into an angle. It always lies inside the zone it counted as,
   // since rounding could carry a close call over the line. With no saved stop: the middle.
   function spot(d, letter, at) {
-    const z = d.zones.find(z => z.letter === letter), edge = .02;
+    const z = d.zones.find(z => z.letter === (letter === 'f' || letter === 'k' ? 'c' : letter)), edge = .02;
     if (!(at >= 0)) return z.from + z.size / 2;
     const into = wrap(at / 100 - z.from);
     if (into >= z.size) return into - z.size < 360 - into ? z.from + z.size - edge : z.from + edge;
     return z.from + Math.min(Math.max(into, edge), z.size - edge);
   }
 
-  const api = { HEALTH, DAMAGE, ATTACK, DEFEND, SPEED, WAIT, other, start, step, replay, lastSeenBy, random, dial, zoneAt, wrap, mark, spot };
+  const api = { HEALTH, DAMAGE, ATTACK, DEFEND, SPEED, STREAK, FIRE, LAG, WAIT, other, start, toss, step, replay, lastSeenBy, random, dial, zoneAt, wrap, mark, spot };
   root.Rules = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);
@@ -704,6 +784,9 @@ dialog h3{font-size:30px}
 
   /* ---------- The knight ---------- */
 
+  // How far he can reach from the point between his feet, blade, cape and all: x behind him, y above it
+  const REACH = { w: 366, h: 264, x: 266, y: 220 };
+
   class Knight {
     constructor(side) {
       this.side = side;
@@ -712,8 +795,9 @@ dialog h3{font-size:30px}
       this.Y = 0;
       this.S = 1;                 // screen pixels per unit
       this.pose = { ...POSES.idle };
-      this.mood = 'calm';         // calm, fierce, hurt, glad, out
+      this.mood = 'calm';         // calm, fierce, hurt, dazed, glad, faint, out
       this.flash = 0;
+      this.fade = 0;              // 1: all the light has gone out of him
       this.breath = 1;
       this.t = side === 'red' ? 0 : 1.7;
       this.blink = 2;
@@ -733,10 +817,10 @@ dialog h3{font-size:30px}
         boot: sprite(36, 20, 13, 15, k, g => cel(g, BOOT, STEEL.base, [['M4-14L24-14L24 4L-10 4L-10-2L8-3Z', STEEL.low]])),
         farBoot: sprite(36, 20, 13, 15, k, g => cel(g, BOOT, STEEL.low, [['M4-14L24-14L24 4L-10 4L-10-2L8-3Z', STEEL.deep]]))
       };
-      // Where he is painted before turning white for a moment. Both knights share it.
+      // Where he is painted before turning white for a moment, or dark for good. Both knights share it.
       if (!Knight.spare) Knight.spare = document.createElement('canvas');
-      Knight.spare.width = Math.ceil(330 * k);
-      Knight.spare.height = Math.ceil(300 * k);
+      Knight.spare.width = Math.ceil(REACH.w * k);
+      Knight.spare.height = Math.ceil(REACH.h * k);
       this.k = k;
     }
 
@@ -796,24 +880,28 @@ dialog h3{font-size:30px}
     }
 
     draw(g, calm) {
-      if (this.flash > .02 && !calm) {
-        // Painted aside first, so that only he turns white
-        const w = 330, h = 300, k = this.k;
+      const white = calm ? 0 : Math.min(1, this.flash) * .85;
+      if (white > .02 || this.fade > .01) {
+        // Painted aside first, so that only he turns white or dark
+        const { w, h, x, y } = REACH, k = this.k;
         const o = Knight.spare;
         const q = o.getContext('2d');
         q.setTransform(1, 0, 0, 1, 0, 0);
         q.clearRect(0, 0, o.width, o.height);
-        q.setTransform(k, 0, 0, k, 165 * k, 250 * k);
+        q.setTransform(k, 0, 0, k, x * k, y * k);
         this.paint(q);
         q.setTransform(1, 0, 0, 1, 0, 0);
         q.globalCompositeOperation = 'source-atop';
-        q.fillStyle = `rgba(255,255,255,${Math.min(1, this.flash) * .85})`;
-        q.fillRect(0, 0, o.width, o.height);
+        for (const [c, a] of [['28,14,40', this.fade * .45], ['255,255,255', white]]) {
+          if (a < .005) continue;
+          q.fillStyle = `rgba(${c},${a})`;
+          q.fillRect(0, 0, o.width, o.height);
+        }
         q.globalCompositeOperation = 'source-over';
         g.save();
         g.translate(this.X, this.Y);
         g.scale(this.S * this.dir, this.S);
-        g.drawImage(o, -165, -250, w, h);
+        g.drawImage(o, -x, -y, w, h);
         g.restore();
       } else {
         g.save();
@@ -1053,6 +1141,17 @@ dialog h3{font-size:30px}
         } else if (mood === 'glad') {
           g.arc(x, y + 2.4, 3.8, Math.PI * 1.08, Math.PI * 1.92);
           g.stroke();
+        } else if (mood === 'dazed') {
+          // Rolling, each its own way
+          const a = this.t * 5 * s;
+          g.arc(x, y, 3.7, a, a + TAU * .78);
+          g.stroke();
+        } else if (mood === 'faint') {
+          // Half shut, and going out
+          g.globalAlpha = 1 - this.fade * .5;
+          g.ellipse(x, y + 1, 3.3, 2.7 - this.fade * 1.9, 0, 0, TAU);
+          g.fill();
+          g.globalAlpha = 1;
         } else if (mood === 'out') {
           g.moveTo(x - 3, y - 3);
           g.lineTo(x + 3, y + 3);
@@ -1294,7 +1393,7 @@ dialog h3{font-size:30px}
     // Chalk ring where the duel is decided
     const d = L.dial;
     g.strokeStyle = P.chalk;
-    if (d.y - d.r * 1.31 > field + 6) for (const [m, w] of [[1.2, 3], [1.31, 1.4]]) {
+    if (!L.wide) for (const [m, w] of [[1.11, 3], [1.21, 1.6]]) {
       g.lineWidth = w;
       g.beginPath();
       g.arc(d.x, d.y, d.r * m, 0, TAU);
@@ -1519,6 +1618,9 @@ dialog h3{font-size:30px}
   const other = window.Rules.other;
   const DISPLAY = '"Grenze Gotisch", Palatino, "Palatino Linotype", Georgia, serif';
   const CRIT = '#aef05f';
+  // The two perks: f, flaming red. k, concussive purple
+  const AURA = { f: '#ff4a2e', k: '#b074ff' };
+  const FLAME = ['#c4121f', '#ff5a1f', '#ffc64d'];         // from the outside in
 
   const ease = {
     line: t => t,
@@ -1534,6 +1636,51 @@ dialog h3{font-size:30px}
       return 1 - .02 * Math.sin((t - .84) / .16 * Math.PI);
     }
   };
+
+  // Fire around a blade that points up from 0,14 to 0,-104: tongues run along both edges and lick outward.
+  function blaze(g, t) {
+    const n = 5, run = (t * 1.6) % 1;
+    FLAME.forEach((c, i) => {
+      const wide = [17, 11.5, 7.5][i], lick = [27, 16, 7][i], end = [-108, -105, -100][i], tip = [-150, -132, -116][i] - 5 * Math.sin(t * 11 + i);
+      const y = u => lerp(20, end, u), w = u => wide * (.5 + .5 * Math.sin(Math.PI * (.12 + .78 * u)));
+      const edge = s => Array.from({ length: n + 1 }, (_, j) => {
+        const a = clamp((j - 1 + run) / n), b = clamp((j + run) / n), m = (a + b) / 2;
+        const out = lick * (b - a) * n * Math.sin(Math.PI * (.12 + .76 * m)) * (.8 + .2 * Math.sin(t * 8 + j * 2.3 + s));
+        return { a: [s * w(a), y(a)], c: [s * (w(m) + out * .95), y(a) - 3], t: [s * (w(m) + out), y(b) - out * .55], d: [s * (w(b) + out * .3), y(b) + 1], b: [s * w(b), y(b)] };
+      });
+      const R = edge(1), L = edge(-1).reverse();
+      g.fillStyle = c;
+      g.beginPath();
+      g.moveTo(...R[0].a);
+      for (const q of R) {
+        g.quadraticCurveTo(...q.c, ...q.t);
+        g.quadraticCurveTo(...q.d, ...q.b);
+      }
+      g.quadraticCurveTo(wide * .45, end - 12, 3 * Math.sin(t * 7 + i), tip);
+      g.quadraticCurveTo(-wide * .45, end - 12, ...L[0].b);
+      for (const q of L) {
+        g.quadraticCurveTo(...q.d, ...q.t);
+        g.quadraticCurveTo(...q.c, ...q.a);
+      }
+      g.quadraticCurveTo(0, 20 + wide * 1.4, ...R[0].a);
+      g.fill();
+    });
+  }
+
+  // One tongue of fire, standing on x, y. p: any number, so that no two move alike.
+  function tongue(g, x, y, w, h, t, p) {
+    const top = h * (.82 + .18 * Math.sin(t * 9 + p * 5)), sway = w * .42 * Math.sin(t * 5.3 + p * 3);
+    FLAME.forEach((c, i) => {
+      const a = w * [1, .68, .36][i], b = top * [1, .7, .4][i], q = sway * [1, .7, .4][i];
+      g.fillStyle = c;
+      g.beginPath();
+      g.moveTo(x - a * .5, y);
+      g.bezierCurveTo(x - a * .82, y - b * .42, x - a * .08 + q * .3, y - b * .52, x + q, y - b);
+      g.bezierCurveTo(x + a * .1 + q * .6, y - b * .66, x + a * .84, y - b * .42, x + a * .5, y);
+      g.quadraticCurveTo(x, y + a * .34, x - a * .5, y);
+      g.fill();
+    });
+  }
 
   class Scene {
     // Two layers: the field only changes when the dividing line or the crowd moves,
@@ -1554,6 +1701,10 @@ dialog h3{font-size:30px}
       this.tweens = [];
       this.fx = [];
       this.volley = [];          // swords in the air
+      this.fires = { red: 0, blue: 0 };      // how many burn on each knight
+      this.flare = { red: 0, blue: 0 };      // 1: they shoot up
+      this.dazed = null;         // the knight who sees stars
+      this.placed = 0;           // goes up whenever a duel is put in place, so that what was under way can stop
       this.motes = [];
       this.seam = 0;             // how far the red field reaches past the middle
       this.shake = 0;
@@ -1567,10 +1718,12 @@ dialog h3{font-size:30px}
 
     /* ---------- Layout ---------- */
 
-    layout(W, H, dpr, fieldDpr = dpr) {
+    // top: extra room above the health bars
+    layout(W, H, dpr, fieldDpr = dpr, top = 0) {
       // Tall screens put the dial under the knights, wide or short ones put it between them
-      const D0 = Math.min(W * .8, H * .405, 430), above = H - 62 - D0 - 56;
-      const wide = (W >= 640 && W > H * 1.12) || (above - 92) / 212 < .6 * W / 366;
+      const D0 = Math.min(W * .8, H * .405, 430), above = H - 62 - D0 - 36;
+      const text = 97 + top;                              // where the line of text under the health bars ends
+      const wide = (W >= 640 && W > H * 1.12) || (above - text) / 233 < .6 * W / 366;
       let dial, ground, k, x, castle, tents;
       if (wide) {
         const small = W < 640;
@@ -1584,7 +1737,7 @@ dialog h3{font-size:30px}
       } else {
         dial = { x: W / 2, y: H - 62 - D0 / 2, r: D0 / 2 };
         ground = above;
-        k = Math.min((ground - 92) / 212, W / 366);
+        k = Math.min((ground - text) / 233, W / 366);        // 233: a knight with a row of swords above him
         x = { red: W * .255, blue: W * .745 };
         const m = Math.max(0, W / (366 * k) - 1);        // a wide pane: bring them closer
         x.red += m * W * .05;
@@ -1592,7 +1745,7 @@ dialog h3{font-size:30px}
         castle = W / k > 520 ? 1.15 : .84;
         tents = [[-.01, .86], [1.01, .86]];
       }
-      this.L = { W, H, dpr, ground, k, x, disc: Math.min(92 * k, W * .25), castle, tents, dial, wide, lunge: wide ? .55 : clamp(((x.blue - x.red) / k - 180) / 60, .08, 1) };
+      this.L = { W, H, dpr, ground, k, x, disc: Math.min(92 * k, W * .25), castle, tents, dial, wide, roof: wide ? 65 + top : text, lunge: wide ? .55 : clamp(((x.blue - x.red) / k - 180) / 60, .08, 1) };
       this.canvas.width = Math.round(W * dpr);
       this.canvas.height = Math.round(H * dpr);
       this.under.width = Math.round(W * fieldDpr);
@@ -1613,9 +1766,10 @@ dialog h3{font-size:30px}
       this.blades = {};
       for (const s of ['red', 'blue']) {
         this.blades[s] = sprite(48, 130, 24, 104, q, g => drawSword(g, s));
-        this.blades[s + 'c'] = sprite(70, 160, 35, 122, q, g => {
-          g.save();                                       // a crit glows light green
-          g.strokeStyle = CRIT;
+        // A crit glows light green, or in the colour of its perk
+        for (const [key, glow] of [['c', CRIT], ['f', '#ffd36b'], ['k', AURA.k]]) this.blades[s + key] = sprite(70, 160, 35, 122, q, g => {
+          g.save();
+          g.strokeStyle = glow;
           g.lineJoin = 'round';
           for (const [w, a] of [[24, .16], [17, .26], [11, .9]]) {
             g.globalAlpha = a;
@@ -1626,6 +1780,15 @@ dialog h3{font-size:30px}
           drawSword(g, s, true);
         });
       }
+      this.halo = {};
+      for (const a in AURA) this.halo[a] = sprite(156, 234, 78, 162, q / 3, g => {
+        g.translate(0, -45);
+        g.scale(1, 1.5);
+        const c = g.createRadialGradient(0, 0, 6, 0, 0, 77);
+        for (const [u, o] of [[0, 'c0'], [.5, '66'], [1, '00']]) c.addColorStop(u, AURA[a] + o);
+        g.fillStyle = c;
+        g.fillRect(-78, -78, 156, 156);
+      });
       if (!this.motes.length) for (let i = 0; i < 26; i++) this.motes.push({ u: Math.random(), v: Math.random(), s: .5 + Math.random(), p: Math.random() * TAU });
       this.volley.forEach((v, i) => this.slot(v, i, true));
       return this.L;
@@ -1679,6 +1842,7 @@ dialog h3{font-size:30px}
       }
       this.time += dt;
       this.cheer = Math.max(0, this.cheer - dt * .8);
+      for (const s in this.flare) this.flare[s] = Math.max(0, this.flare[s] - dt * 1.5);
 
       for (const t of this.tweens) {
         t.t = Math.min(1, t.t + dt / t.d);
@@ -1754,8 +1918,12 @@ dialog h3{font-size:30px}
       const a = (v.sent ? (wide ? 58 : 73) : (wide ? 62 : 74)) + (at - (count - 1) / 2) * gap + (ring % 2 ? gap / 2 : 0);
       const reach = (v.sent ? 124 : 122) + ring * 27;
       const c = Math.cos(a * RAD), s = Math.sin(a * RAD);
+      // Many strikes make several rows. The fan flattens so that the top one stays under the text.
+      let rows = 0, held = rings[0];
+      while (n > held && rows < rings.length - 1) held += rings[++rows];
+      const flat = Math.min(1, ((ground - this.L.roof) / k - 116) / ((124 + rows * 27) * .96));
       v.tx = x[around] + toward * c * reach * k;
-      v.ty = ground - 80 * k - s * reach * k * .96;
+      v.ty = ground - 80 * k - s * reach * k * .96 * flat;
       v.tr = Math.atan2(toward * c, s) / RAD + (v.sent ? 180 * -toward : 0);
       v.a = a;
       if (now) {
@@ -1766,14 +1934,14 @@ dialog h3{font-size:30px}
     }
 
     // Puts a set of strikes in place at once, when a saved duel is opened.
-    setVolley(strikes, from, sent) {
-      this.volley = strikes.map(d => ({ crit: d > 50, from, sent, x: 0, y: 0, r: 0, alpha: 1, size: .5, p: Math.random() * TAU }));
+    setVolley(strikes, from, sent, auras = []) {
+      this.volley = strikes.map((d, i) => ({ crit: d > 50, aura: auras[i] || '', from, sent, x: 0, y: 0, r: 0, alpha: 1, size: .5, p: Math.random() * TAU }));
       this.volley.forEach((v, i) => this.slot(v, i, true));
     }
 
     launch(side, crit) {
       const n = this.knights[side], tip = n.tip ? n.tip[0] : [n.X, n.Y - 100];
-      const v = { crit, from: side, sent: false, x: tip[0], y: tip[1], r: 90 * n.dir, alpha: 1, size: .5, p: Math.random() * TAU, quick: 11 };
+      const v = { crit, aura: '', from: side, sent: false, x: tip[0], y: tip[1], r: 90 * n.dir, alpha: 1, size: .5, p: Math.random() * TAU, quick: 11 };
       this.volley.push(v);
       this.volley.forEach((q, i) => this.slot(q, i));
       v.r = v.tr - 400 * n.dir;
@@ -1785,14 +1953,15 @@ dialog h3{font-size:30px}
       this.tween(this, { seam: side ? (side === 'red' ? .085 : -.085) : 0 }, this.calm ? 1 : ms, ease.io);
     }
 
-    async strike(side, crit, step = 0) {
-      const n = this.knights[side], { k } = this.L;
+    // aura: what the last `run` swords carry from now on, this one included
+    async strike(side, crit, step = 0, aura = '', run = 1) {
+      const n = this.knights[side], { k } = this.L, glow = AURA[aura] || CRIT;
       this.mood(side, 'fierce');
       if (crit) {
         this.sound('leap');
         await this.pose(side, 'leap', 170, ease.out3);
         this.sound('crit', step);
-        this.arc(n, this.L.wide ? 150 : 124, -100, 142, CRIT, .34, 32);
+        this.arc(n, this.L.wide ? 150 : 124, -100, 142, glow, .34, 32);
         this.arc(n, this.L.wide ? 118 : 98, -70, 134, '#ffffff', .28, 18);
         await this.pose(side, 'crash', 105, ease.in2);
         this.freeze(70);
@@ -1800,8 +1969,9 @@ dialog h3{font-size:30px}
         this.cheer = 1;
         const at = n.tip ? n.tip[0] : [n.X + n.dir * 90 * k, n.Y];
         this.dust(at[0], n.Y, 12);
-        this.ring(at[0], at[1], 62 * k, CRIT);
+        this.ring(at[0], at[1], 62 * k, glow);
         this.launch(side, true);
+        if (aura) for (const v of this.volley.slice(-run)) v.aura = aura;
         await this.wait(190);
         await this.pose(side, 'ready', 260);
       } else {
@@ -1814,6 +1984,32 @@ dialog h3{font-size:30px}
         await this.wait(110);
         await this.pose(side, 'ready', 230);
       }
+    }
+
+    // Enough crits in a row. The swords of the streak flicker between red and purple until chance has picked.
+    // Then picked() is called.
+    async perk(side, kind, count, picked) {
+      const mine = this.volley.slice(-count), { k } = this.L, was = this.placed, gone = () => this.placed !== was;
+      this.tween(this.knights[side].pose, { head: -15, lean: -12, crouch: 4 }, 320, ease.out3);       // he looks up at them
+      this.sound('toss');
+      if (!this.calm) for (let i = 0; i < 9; i++) {
+        for (const v of mine) v.aura = 'fk'[i % 2];
+        await this.wait(48 + i * 13);
+        if (gone()) return;
+      }
+      for (const v of mine) v.aura = kind;
+      picked();
+      this.sound(kind === 'f' ? 'flaming' : 'concussive');
+      this.cheer = 1.8;
+      const mid = mine[mine.length >> 1];
+      this.bump(11, mid.x, mid.y, .05);
+      for (const v of mine) {
+        this.ring(v.x, v.y, 70 * k, AURA[kind]);
+        if (kind === 'f') this.embers(v.x, v.y, 7);
+      }
+      if (kind === 'k') this.ring(mid.x, mid.y, 170 * k, AURA.k);
+      await this.wait(1300);
+      if (!gone()) await this.pose(side, 'ready', 260);
     }
 
     // A missed attack: he stumbles, and everything he landed is sent across.
@@ -1850,7 +2046,7 @@ dialog h3{font-size:30px}
       const dx = x - v.x, dy = y - v.y;
       v.r = Math.atan2(dx, -dy) / RAD;
       const tip = 50 * this.L.k, m = Math.hypot(dx, dy) || 1;
-      this.streak(v.x, v.y, x, y, v.crit ? CRIT : '#ffffff');
+      this.streak(v.x, v.y, x, y, AURA[v.aura] || (v.crit ? CRIT : '#ffffff'));
       await this.tween(v, { x: x - dx / m * tip, y: y - dy / m * tip }, ms, e || ease.in2);
     }
     drop(v) {
@@ -1875,7 +2071,7 @@ dialog h3{font-size:30px}
         await this.fly(v, p[0], p[1], 125);
         this.sound(big ? 'struckBig' : 'struck');
         this.drop(v);
-        this.hurt(n, me, p, r);
+        this.hurt(n, me, p, r, v.aura);
         if (r.over) return this.finish(me);
         await this.wait(330);
         this.mood(me, 'calm');
@@ -1891,6 +2087,7 @@ dialog h3{font-size:30px}
         const q = [n.X + n.dir * 50 * k, n.Y - 106 * k];
         this.star(q[0], q[1], (big ? 46 : 36) * k, '#ffffff');
         this.sparks(q[0], q[1], big ? 20 : 13, n.dir > 0 ? 70 : -70, '#ffe08a');
+        if (v.aura) this.ring(q[0], q[1], 84 * k, AURA[v.aura]);
         // It glances off and spins away
         v.x = p[0];
         v.y = p[1];
@@ -1916,7 +2113,7 @@ dialog h3{font-size:30px}
         await this.fly(v, p[0], p[1], 190, ease.line);
         this.sound(big ? 'struckBig' : 'struck');
         this.drop(v);
-        this.hurt(a, foe, p, r);
+        this.hurt(a, foe, p, r, v.aura);
         if (r.over) return this.finish(foe);
         await this.wait(300);
         this.mood(me, 'calm');
@@ -1926,45 +2123,117 @@ dialog h3{font-size:30px}
       }
     }
 
-    hurt(n, side, p, r) {
-      const { k } = this.L, big = r.damage > 50;
+    hurt(n, side, p, r, aura) {
+      const { k } = this.L, big = r.damage > 50, c = AURA[aura] || (big ? CRIT : '#ffffff');
       n.flash = 1;
       this.mood(side, 'hurt');
       this.pose(side, 'hurt', 75, ease.out3);
       this.freeze(big ? 105 : 70);
       this.bump(big ? 13 : 9, p[0], p[1], big ? .06 : .035);
-      this.star(p[0], p[1], (big ? 62 : 48) * k, big ? CRIT : '#ffffff');
-      this.sparks(p[0], p[1], big ? 22 : 14, n.dir > 0 ? -70 : 70, big ? CRIT : '#ffffff');
+      this.star(p[0], p[1], (big ? 62 : 48) * k, c);
+      this.sparks(p[0], p[1], big ? 22 : 14, n.dir > 0 ? -70 : 70, c);
+      if (aura === 'k') for (const m of [84, 150]) this.ring(p[0], p[1], m * k, c);
+      if (aura === 'f') this.embers(p[0], p[1], 10);
       this.shards(p[0], p[1], big ? 12 : 8, -n.dir);
       this.fx.push({ kind: 'number', x: p[0], y: p[1] - 62 * k, vx: -n.dir * 12, vy: -70, g: 40, r: 0, t: 0, d: 1.1, text: '−' + r.damage, big });
       this.onHurt(r);
     }
 
-    // The last blow
+    // The fires on a knight hurt, all at once. lit: one of them has only just taken hold. left: how many burn on.
+    async scorch({ side, damage, over }, lit, left) {
+      const n = this.knights[side], { k } = this.L, was = this.placed, gone = () => this.placed !== was;
+      let p = n.chest();
+      if (lit) {
+        this.sound('flaming');
+        this.fires[side] = Math.min(5, this.fires[side] + 1);
+        this.flare[side] = 1;
+        this.ring(p[0], p[1], 104 * k, AURA.f);
+        this.embers(p[0], p[1], 14);
+        await this.wait(420);
+        if (gone()) return;
+        p = n.chest();
+      }
+      this.sound('burn');
+      this.flare[side] = 1;
+      this.mood(side, 'hurt');
+      this.tween(n.pose, { x: -6, lean: 14, crouch: 13, head: 14 }, 95, ease.out3);
+      this.bump(6, p[0], p[1], .03);
+      this.embers(p[0], p[1], 16);
+      this.fx.push({ kind: 'number', x: p[0], y: p[1] - 62 * k, vx: -n.dir * 12, vy: -70, g: 40, r: 0, t: 0, d: 1.1, text: '−' + damage, big: damage > 50, c: '#ffb43d' });
+      this.onHurt({ hurt: side, over });
+      await this.wait(620);
+      if (gone()) return;
+      this.fires[side] = left;
+      if (over) return this.finish(side);
+      this.mood(side, 'calm');
+      await this.pose(side, 'idle', 260);
+    }
+
+    // The tap came, but the dazed knight's shield runs on.
+    reel() {
+      if (!this.dazed || this.calm) return;
+      const p = this.knights[this.dazed].pose, { lean, head } = p;
+      this.tween(p, { lean: lean - 9, head: head + 15 }, 130, ease.io).then(() => this.tween(p, { lean, head }, 190, ease.io));
+    }
+
+    // The last blow. He doesn't drop at once: the light goes out of him while he stumbles
+    // forward, and when nothing holds him up any more he tips over backward.
     async finish(loser) {
       const winner = other(loser), n = this.knights[loser], { k } = this.L;
       this.over = loser;
+      this.dazed = null;
       this.rate = 1;                               // the fall is never sped up, not even in a replay
       this.slow = this.calm ? 1 : .32;
       await this.wait(260);
+      const left = () => this.over !== loser;      // someone has opened another duel meanwhile
+      if (left()) return;
       this.slow = 1;
       this.volley.forEach(v => this.tween(v, { alpha: 0, ty: v.ty - 40 * k }, 420));
       this.pose(winner, 'idle', 300);
-      this.tween(this.knights[winner], { X: this.fallX(winner) }, 460, ease.io);
-      this.tween(n, { X: this.fallX(loser) }, 460, ease.io);
-      await this.pose(loser, 'kneel', 460, ease.io);
-      await this.wait(420);
-      this.mood(loser, 'out');
-      this.wait(330).then(() => {
+      this.tween(this.knights[winner], { X: this.fallX(winner) }, 700, ease.io);
+      this.mood(loser, 'faint');
+      this.tween(n, { fade: 1 }, this.calm ? 600 : 2300, ease.line);
+      if (!this.calm) await this.stumble(n, Math.max(0, (this.fallX(loser) - n.X) * n.dir / k) * .6);
+      if (left()) return;
+      this.tween(n, { X: this.fallX(loser) }, 420, ease.io);      // his feet slide out from under him
+      this.wait(380).then(() => {
+        if (left()) return;
+        this.mood(loser, 'out');
         this.sound('fallen');
         this.dust(n.X - n.dir * 80 * k, n.Y, 18);
         this.bump(8);
       });
       await this.pose(loser, 'fallen', 640, ease.fall);
+      if (left()) return;
       this.volley = [];
       this.sound('win');
       this.crown(winner);
       await this.wait(1100);
+    }
+
+    // Three failing steps forward. far: how far they take him, in knight units.
+    // The foot on the ground stays where it is while his body goes over it.
+    async stumble(n, far) {
+      const p = n.pose, { k } = this.L, here = () => this.over === n.side;
+      const go = (to, ms, e = ease.io) => (here() ? this.tween(p, to, ms, e) : this.wait(0));
+      // He reels from the blow, and his blade drags behind him
+      await go({ x: -8, lean: 7, crouch: 11, head: 12, ua: 186, fa: 188, sw: 238, sx: 2, sy: -3, sr: 14, fb: -38, ff: 13, lf: 0 }, 320);
+      const step = async (part, ms, foot, land, lift, mid, end) => {
+        if (!here()) return;
+        const d = far * part, still = foot === 'f' ? 'b' : 'f';
+        this.tween(n, { X: n.X + n.dir * d * k }, ms, ease.io);
+        go({ ['l' + foot]: lift }, ms * .45, ease.out3).then(() => go({ ['l' + foot]: 0 }, ms * .5, ease.in2));
+        go(mid, ms * .5).then(() => go(end, ms * .5, ease.in2));
+        await go({ ['f' + foot]: land, ['f' + still]: p['f' + still] - d }, ms);
+        if (!here()) return;
+        this.sound('stagger');
+        this.dust(n.X + n.dir * (p.x + land) * k, n.Y, 2);
+      };
+      await step(.42, 330, 'b', 18, 9, { lean: 13, crouch: 7, head: 3 }, { lean: 25, crouch: 17, head: 18 });
+      await step(.34, 370, 'f', 20, 7, { lean: 9, crouch: 7, head: -6 }, { lean: 28, crouch: 20, head: 22 });
+      await step(.24, 400, 'b', -4, 2, { lean: 15, crouch: 13, head: 6 }, { lean: 21, crouch: 22, head: 26 });
+      // For a moment he stands swaying, then goes over
+      await go({ lean: -12, crouch: 2, head: -22, ua: 200, fa: 196, sw: 228, sy: 4, sr: 24 }, 440);
     }
 
     // Room for one to fall and the other to celebrate
@@ -1990,12 +2259,16 @@ dialog h3{font-size:30px}
     // Puts everything where it belongs for a duel state, with no animation.
     place(s) {
       const down = this.over;
+      this.placed++;
+      this.dazed = null;
       this.tweens = [];
       this.fx = [];
       this.confetti = 0;
       this.slow = 1;
       for (const side of ['red', 'blue']) {
-        this.knights[side].flash = 0;
+        Object.assign(this.knights[side], { flash: 0, fade: 0 });
+        this.fires[side] = s.fires[side].length;
+        this.flare[side] = 0;
         this.mood(side, 'calm');
         Object.assign(this.knights[side].pose, POSES.idle);
       }
@@ -2005,15 +2278,16 @@ dialog h3{font-size:30px}
       if (s.phase === 'over') {
         Object.assign(this.knights[other(s.winner)].pose, POSES.fallen);
         this.mood(other(s.winner), 'out');
+        this.knights[other(s.winner)].fade = 1;
         this.crown(s.winner, true);
         this.settle();
         return;
       }
       if (s.phase === 'defend') {
-        this.setVolley(s.incoming.slice(s.at), other(s.turn), true);
+        this.setVolley(s.incoming.slice(s.at), other(s.turn), true, s.auras.incoming.slice(s.at));
         Object.assign(this.knights[s.turn].pose, POSES.guard);
       } else {
-        this.setVolley(s.landed, s.turn, false);
+        this.setVolley(s.landed, s.turn, false, s.auras.landed);
         if (s.landed.length) Object.assign(this.knights[s.turn].pose, POSES.ready);
       }
       this.seam = s.turn === 'red' ? .085 : -.085;
@@ -2084,6 +2358,15 @@ dialog h3{font-size:30px}
         const a = (dir + (Math.random() - .5) * 150) * RAD, v = (160 + Math.random() * 420) * k;
         this.fx.push({ kind: 'spark', x, y, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, g: 900 * k, drag: .96, r: 0, c, t: 0, d: .24 + Math.random() * .32, s: (1.6 + Math.random() * 2) * k });
       }
+    }
+    // Bits of fire that float up
+    embers(x, y, n) {
+      if (this.calm) return;
+      const { k } = this.L;
+      for (let i = 0; i < n; i++) this.fx.push({
+        kind: 'spark', x: x + (Math.random() - .5) * 44 * k, y: y + (Math.random() - .5) * 60 * k, vx: (Math.random() - .5) * 90 * k, vy: (-60 - Math.random() * 190) * k,
+        g: -90 * k, drag: .98, r: 0, c: FLAME[1 + (i % 2)], t: 0, d: .45 + Math.random() * .6, s: (1.8 + Math.random() * 2.2) * k
+      });
     }
     shards(x, y, n, side) {
       if (this.calm) return;
@@ -2194,13 +2477,93 @@ dialog h3{font-size:30px}
         g.fill();
       }
       this.fx.forEach(f => f.kind === 'arc' && this.paintFx(g, f));
-      for (const s of order) this.knights[s].draw(g, this.calm);
+      // Auras stay behind the knights, so that they never hide a face. A sword on its way takes its own along
+      for (const v of this.volley) if (v.aura && !v.free) this.blade(g, v, t, true);
+      for (const s of order) {
+        this.flames(g, s);
+        if (s === this.dazed) this.stars(g);
+        this.knights[s].draw(g, this.calm);
+        if (s === this.dazed) this.stars(g, true);
+        this.flames(g, s, true);
+      }
 
       for (const v of this.volley) this.blade(g, v, t);
       this.fx.forEach(f => f.kind !== 'arc' && this.paintFx(g, f));
     }
 
-    blade(g, v, t) {
+    // Fire on a knight: the big flames behind him, a few small ones in front
+    flames(g, side, front) {
+      const n = this.knights[side], fires = this.fires[side];
+      if (!fires || n.fade > .98) return;
+      const j = n.solve(), t = this.calm ? .4 : this.time, size = this.L.k * (.8 + .085 * fires + .4 * this.flare[side]) * (1 - n.fade);
+      const spots = front
+        ? [[j.at(-15, -38), 19, 42], [[j.hx - 17, j.hy + 28], 21, 44], [[j.hx + 1, j.hy + 30], 16, 32], [[j.hx + 16, j.hy + 28], 18, 38]]
+        : [[j.at(-34, 26), 44, 88], [j.at(-31, -12), 42, 96], [[j.neck[0] - 21, j.neck[1] - 12], 38, 88], [[j.neck[0] - 2, j.neck[1] - 36], 34, 66], [[j.neck[0] + 17, j.neck[1] - 22], 30, 60], [j.at(27, -12), 36, 74], [[j.hx + 27, j.hy + 30], 34, 64]];
+      spots.forEach(([at, w, h], i) => tongue(g, ...n.toScreen(...at), w * size, h * size, t, i * 1.7 + (front ? 9 : 0)));
+    }
+    // Stars that circle a dazed knight's head, behind it and in front of it
+    stars(g, front) {
+      const n = this.knights[this.dazed], j = n.solve(), { k } = this.L, t = this.calm ? 0 : this.time;
+      const [x, y] = n.toScreen(j.neck[0] + 3, j.neck[1] - 57);
+      for (let i = 0; i < 4; i++) {
+        const a = t * 3.2 + i * TAU / 4 + .5, near = Math.sin(a), s = (6.6 + near * 1.7) * k;
+        if (near > 0 !== !!front) continue;
+        g.save();
+        g.translate(x + Math.cos(a) * 37 * k, y + near * 9 * k);
+        g.rotate(Math.sin(t * 4 + i) * .4);
+        g.beginPath();
+        for (let q = 0; q < 10; q++) g.lineTo(Math.sin(q * TAU / 10) * s * (q % 2 ? .46 : 1), -Math.cos(q * TAU / 10) * s * (q % 2 ? .46 : 1));
+        g.closePath();
+        g.lineJoin = 'round';
+        g.lineWidth = 3.4 * k;
+        g.strokeStyle = INK;
+        g.stroke();
+        g.fillStyle = i % 2 ? '#d9b6ff' : '#ffe27a';
+        g.fill();
+        g.restore();
+      }
+    }
+
+    // What a perk looks like on a sword. Its blade points up, from 0,14 to 0,-104.
+    aura(g, kind, t, bare) {
+      const a = g.globalAlpha;
+      if (!bare) {
+        g.globalAlpha = a * (.8 + .2 * Math.sin(t * 6));
+        put(g, this.halo[kind]);
+        g.globalAlpha = a;
+      }
+      if (kind === 'f') return blaze(g, t);
+      // Rings the shape of the blade swell away from it, like a blow through the air
+      for (let i = 0; i < 3; i++) {
+        const u = (t * .85 + i / 3) % 1, r = 13 + u * 44;
+        g.globalAlpha = a * Math.min(1, u * 7) * (1 - u);
+        g.lineWidth = 2.5 + 6.5 * (1 - u);
+        g.strokeStyle = i % 2 ? '#dcc2ff' : AURA.k;
+        g.beginPath();
+        g.arc(0, -90, r, Math.PI, 0);
+        g.arc(0, 0, r, 0, Math.PI);
+        g.closePath();
+        g.stroke();
+      }
+      g.globalAlpha = a;
+    }
+    // A still picture of a sword with each perk, for the rules
+    swatch(canvas, w, h, dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      const g = canvas.getContext('2d'), s = h / 214;
+      for (const [kind, x, r, side] of [['k', .29, 9, 'red'], ['f', .72, -9, 'blue']]) {
+        g.setTransform(dpr * s, 0, 0, dpr * s, w * x * dpr, h * .8 * dpr);
+        g.rotate(r * RAD);
+        this.aura(g, kind, .62, true);
+        put(g, this.blades[side + kind]);
+      }
+    }
+
+    // glow: only the aura
+    blade(g, v, t, glow) {
       if (v.alpha <= .01) return;
       const { k } = this.L, still = v.free || this.calm;
       const next = v.sent && !v.free && v === this.volley.find(q => !q.free);
@@ -2212,7 +2575,8 @@ dialog h3{font-size:30px}
       const s = k * (v.crit ? .54 : .5);
       g.scale(s, s);
       g.translate(0, 40);
-      put(g, this.blades[v.from + (v.crit ? 'c' : '')]);
+      if (v.aura && (glow || v.free)) this.aura(g, v.aura, this.calm ? .62 : t + v.p);
+      if (!glow) put(g, this.blades[v.from + (v.aura || (v.crit ? 'c' : ''))]);
       g.restore();
     }
 
@@ -2313,7 +2677,7 @@ dialog h3{font-size:30px}
         g.lineWidth = 9;
         g.strokeStyle = INK;
         g.strokeText(f.text, 0, 0);
-        g.fillStyle = f.big ? CRIT : '#ffffff';
+        g.fillStyle = f.c || (f.big ? CRIT : '#ffffff');
         g.fillText(f.text, 0, 0);
       }
       g.restore();
@@ -2327,7 +2691,8 @@ dialog h3{font-size:30px}
 // ===== dial.js =====
 /* The dial. A sword (attack) or a shield (defend) spins over coloured zones, and
    a tap stops it. The angle is worked out from the exact time of the tap, so the
-   result never depends on the frame rate. */
+   result never depends on the frame rate. Against a concussive sword, the shield
+   runs on for a moment after the tap. */
 
 (function () {
   'use strict';
@@ -2335,8 +2700,9 @@ dialog h3{font-size:30px}
   const KB = window.KB, Rules = window.Rules;
   const { TEAM, STEEL, INK, RAD, TAU, lerp, clamp, sprite, put, cel, dot, sun, crescent, drawSword, drawShield, DISPLAY, ease } = KB;
 
-  const FILL = { h: '#46a857', c: '#aef05f', m: '#ee5a52', b: '#46a857', d: '#aef05f', s: '#ee5a52' };
-  const NAME = { h: 'Hit', c: 'Crit', m: 'Miss', b: 'Block', d: 'Deflect', s: 'Struck' };
+  const FILL = { h: '#46a857', c: '#aef05f', f: '#aef05f', k: '#aef05f', m: '#ee5a52', b: '#46a857', d: '#aef05f', s: '#ee5a52' };
+  const NAME = { h: 'Hit', c: 'Crit', f: 'Crit', k: 'Crit', m: 'Miss', b: 'Block', d: 'Deflect', s: 'Struck' };
+  const DAZE = { main: '#a25cf7', dark: '#6d2fc9' };     // the rim, against a concussive sword
   const R = 115;                         // zone radius; the whole dial is 135
   const RAMP = .15;                      // seconds to get up to speed
   const SEEN = 20;                       // ms between a frame being drawn and being seen
@@ -2353,7 +2719,10 @@ dialog h3{font-size:30px}
       this.angle = 0;
       this.state = 'rest';               // rest, moving, spin, ghost, stopped
       this.widths = {};
+      this.aura = '';                    // of the sword it is turned against
+      this.late = null;                  // tapped already, but still running on: where it will stop, and since when
       this.onTick = () => {};
+      this.onLag = () => {};
     }
 
     // px: the dial's diameter on screen. The canvas is a little larger, for effects.
@@ -2417,6 +2786,7 @@ dialog h3{font-size:30px}
       if (!this.zones) {
         this.zones = spec.zones.map(z => ({ ...z }));
         this.kind = spec.kind;
+        this.aura = spec.aura;
         this.side = side;
         this.angle = spec.start;
       }
@@ -2436,6 +2806,7 @@ dialog h3{font-size:30px}
       this.settle();
       this.from = this.angle;
       this.t0 = now;
+      this.late = null;
       this.state = 'spin';
       return new Promise(done => (this.done = done));
     }
@@ -2445,12 +2816,16 @@ dialog h3{font-size:30px}
       if (this.state !== 'spin') return false;
       const now = performance.now();
       const t = (stamp && Math.abs(now - stamp) < 250 ? Math.min(stamp, now) : now) - SEEN;
-      if (t < this.t0 + 150) return false;           // left over from the last spin
-      this.stop(this.angleAt(t), now);
+      if (t < this.t0 + 150 || this.late) return false;           // left over from the last spin, or a second tap
+      if (this.spec.lag) {
+        this.late = { to: this.angleAt(t + this.spec.lag), t0: now };
+        this.onLag();
+      } else this.stop(this.angleAt(t), now);
       return true;
     }
     stop(angle, now) {
       this.angle = angle;
+      this.late = null;
       this.state = 'stopped';
       this.tStop = now;
       this.hit = Rules.zoneAt(this.spec, angle);
@@ -2458,6 +2833,10 @@ dialog h3{font-size:30px}
       const done = this.done;
       this.done = null;
       if (done) done(this.hit);
+    }
+    // The page is being closed or put away: a shield still running on stops where it was going to.
+    hurry() {
+      if (this.late) this.stop(this.late.to, performance.now());
     }
 
     // Shows someone else's spin: once around, then onto the very spot where they stopped it.
@@ -2476,7 +2855,7 @@ dialog h3{font-size:30px}
 
     // Drops a spin nobody is waiting for any more.
     quiet() {
-      this.done = null;
+      this.done = this.late = null;
       if (this.state === 'spin' || this.state === 'ghost') this.state = 'rest';
       this.dirty = true;
     }
@@ -2485,6 +2864,7 @@ dialog h3{font-size:30px}
       if (!this.spec) return;
       this.zones = this.spec.zones.map(z => ({ ...z }));
       this.kind = this.spec.kind;
+      this.aura = this.spec.aura;
       if (this.move) this.side = this.move.side;
       if (this.state === 'moving') this.angle = this.spec.start;
       this.move = null;
@@ -2495,6 +2875,7 @@ dialog h3{font-size:30px}
       let flipX = 1, labels = 1;
       if (this.state === 'moving') {
         const m = this.move, u = clamp((now - m.t0) / m.ms), e = ease.io(u), to = this.spec;
+        if (u >= .5) this.aura = to.aura;
         if (m.flip) {
           flipX = Math.max(.02, Math.abs(Math.cos(u * Math.PI)));
           if (u >= .5) {
@@ -2523,6 +2904,7 @@ dialog h3{font-size:30px}
       } else if (this.state === 'spin') {
         const was = this.angle;
         this.angle = this.angleAt(now);
+        if (this.late && (this.angle - this.late.to) * this.spec.speed >= 0) this.stop(this.late.to, now);
         this.tick(was, this.angle);
         this.dirty = true;
       } else if (this.state === 'ghost') {
@@ -2561,7 +2943,7 @@ dialog h3{font-size:30px}
       // The face doesn't change while the pointer spins, so it is painted once and kept
       if (this.state === 'moving') this.face(g, labels);
       else {
-        const key = this.side + this.kind + this.zones.map(z => z.from.toFixed(2) + '/' + z.size).join();
+        const key = this.side + this.kind + this.aura + this.zones.map(z => z.from.toFixed(2) + '/' + z.size).join();
         if (key !== this.stored) {
           const q = this.store.getContext('2d');
           q.setTransform(1, 0, 0, 1, 0, 0);
@@ -2574,20 +2956,20 @@ dialog h3{font-size:30px}
         const h = this.half / u;
         g.drawImage(this.store, -h, -h, h * 2, h * 2);
       }
-      const wedge = this.wedgeOn(g);
+      const wedge = this.wedgeOn(g), dazed = this.aura === 'k', light = dazed ? '214,170,255' : '255,255,255';
 
       // Trail behind the pointer
       if ((this.state === 'spin' || this.state === 'ghost') && !this.calm) {
         const dir = Math.sign(this.spec.speed), long = 58;
         if (g.createConicGradient) {
           const at = (this.angle - 90 - (dir > 0 ? long : 0)) * RAD, c = g.createConicGradient(at, 0, 0), f = long / 360;
-          for (const [q, a] of [[0, 0], [.55, .1], [1, .42]]) c.addColorStop(f * (dir > 0 ? q : 1 - q), `rgba(255,255,255,${a})`);
-          c.addColorStop(Math.min(1, f + .0001), 'rgba(255,255,255,0)');
+          for (const [q, a] of [[0, 0], [.55, .1], [1, .42]]) c.addColorStop(f * (dir > 0 ? q : 1 - q), `rgba(${light},${dazed ? a * 1.7 : a})`);
+          c.addColorStop(Math.min(1, f + .0001), `rgba(${light},0)`);
           g.fillStyle = c;
           wedge(dir > 0 ? this.angle - long : this.angle, long, R - 1.5);
           g.fill();
         } else {
-          g.fillStyle = 'rgba(255,255,255,.2)';
+          g.fillStyle = `rgba(${light},.2)`;
           wedge(dir > 0 ? this.angle - 24 : this.angle, 24, R - 1.5);
           g.fill();
         }
@@ -2604,8 +2986,25 @@ dialog h3{font-size:30px}
         }
       }
 
-      // Pointer, with its shadow
+      // Tapped, but running on: a ripple spreads over the dial, and he sees double
       const h = this.hand[this.side][this.kind];
+      if (this.late) {
+        const v = clamp((now - this.late.t0) / this.spec.lag);
+        g.lineWidth = 3 + 11 * (1 - v);
+        g.strokeStyle = `rgba(178,112,255,${.95 * (1 - v * v)})`;
+        g.beginPath();
+        g.arc(0, 0, 20 + (R - 24) * ease.out3(v), 0, TAU);
+        g.stroke();
+        if (!this.calm) for (const o of [-1, 1]) {
+          g.save();
+          g.globalAlpha = .42;
+          g.rotate((this.angle + o * (15 + 5 * Math.sin(v * 14))) * RAD);
+          put(g, h.art);
+          g.restore();
+        }
+      }
+
+      // Pointer, with its shadow
       const wob = this.state === 'stopped' && !this.calm ? 6 * Math.exp(-since * 10) * Math.sin(since * 46) : 0;
       for (const [art, x, y, a] of [[h.dark, 3, 7, .3], [h.art, 0, 0, 1]]) {
         g.save();
@@ -2636,7 +3035,7 @@ dialog h3{font-size:30px}
 
     // Rim, zones and names
     face(g, labels) {
-      const team = TEAM[this.side];
+      const team = this.aura === 'k' ? DAZE : TEAM[this.side];
       g.fillStyle = 'rgba(12,4,18,.34)';
       g.beginPath();
       g.arc(0, 9, 135, 0, TAU);
@@ -2692,40 +3091,46 @@ dialog h3{font-size:30px}
       }
     }
 
+    // Writes a zone's name as large as it can be while keeping clear of every line around it.
+    // A slice too thin for that stays blank.
     label(g, z) {
-      const text = NAME[z.letter], mid = (((z.from + z.size / 2) % 360) + 360) % 360;
-      const chord = r => (z.size >= 180 ? 200 : 2 * r * Math.sin(z.size / 2 * RAD));
-      const width = px => {
+      if (z.size < 13) return;
+      const text = NAME[z.letter], mid = Rules.wrap(z.from + z.size / 2), big = z.size > 150;
+      const half = Math.min(90, z.size / 2) * RAD, sin = Math.sin(half), cos = Math.cos(half);
+      const rim = R - 4.5, clear = px => 1.5 + Math.max(2.5, px * .2);     // 1.5: half the width of a line
+      // The letters as they are drawn: how wide, how far above the line they stand on, and how far below it
+      const ink = px => {
         const key = text + px;
         if (!this.widths[key]) {
           g.font = `700 ${px}px ${DISPLAY}`;
-          this.widths[key] = g.measureText(text).width;
+          const m = g.measureText(text), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight;
+          this.widths[key] = { w: l + r, x: (l - r) / 2, up: m.actualBoundingBoxAscent, down: Math.max(0, m.actualBoundingBoxDescent) };
         }
         return this.widths[key];
       };
       g.save();
-      g.rotate(mid * RAD);
-      g.fillStyle = INK;
       g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      let px = z.size > 150 ? 38 : 29;
-      const r = z.size > 150 ? 74 : 87;
-      while (px > 21 && width(px) > chord(r - px * .4) - 12) px -= 4;
-      if (width(px) <= chord(r - px * .4) - 12) {
-        // Along the rim, and never upside down
-        g.translate(0, -r);
-        if (mid > 95 && mid < 265) g.rotate(Math.PI);
-        g.font = `700 ${px}px ${DISPLAY}`;
-        g.fillText(text, 0, 1);
-      } else {
-        // Along the radius
-        const s = Math.min(24, Math.floor(chord(74) * .92));
-        if (s >= 12) {
-          g.translate(0, -78);
-          g.rotate(mid < 180 ? -Math.PI / 2 : Math.PI / 2);
-          g.font = `700 ${s}px ${DISPLAY}`;
-          g.fillText(text, 0, 1);
-        }
+      g.textBaseline = 'alphabetic';
+      let best = null;
+      // Along the rim, and never upside down. The corners nearest the hub are the tight ones
+      for (let px = big ? 38 : 29; px > 20 && !best; px--) {
+        const { w, up, down } = ink(px), h = up + down, r = Math.min(big ? 74 : 87, Math.sqrt(rim * rim - w * w / 4) - h / 2);
+        if ((r - h / 2) * sin - w / 2 * cos >= clear(px)) best = { px, r, y: (up - down) / 2, turn: mid > 95 && mid < 265 ? Math.PI : 0 };
+      }
+      // Along the radius, where it can often be larger. A tail, as in "Deflect", hangs where the slice is wider
+      for (let px = 28; px * this.u >= 10; px -= .5) {
+        const { w, up, down } = ink(px), gap = clear(px), from = Math.max(24, (gap + up / 2 * cos) / sin, (gap + (up / 2 + down) * cos) / sin - w * .4);
+        if (from + w > rim) continue;
+        if (!best || px > best.px * 1.2) best = { px, r: Math.max(from + w / 2, Math.min(80, rim - w / 2)), y: up / 2, turn: mid < 180 ? -Math.PI / 2 : Math.PI / 2 };
+        break;
+      }
+      if (best) {
+        g.fillStyle = INK;
+        g.font = `700 ${best.px}px ${DISPLAY}`;
+        g.rotate(mid * RAD);
+        g.translate(0, -best.r);
+        g.rotate(best.turn);
+        g.fillText(text, ink(best.px).x, best.y);
       }
       g.restore();
     }
@@ -2734,6 +3139,7 @@ dialog h3{font-size:30px}
     still(spec, side, angle) {
       this.zones = spec.zones.map(z => ({ ...z }));
       this.spec = spec;
+      this.aura = spec.aura;
       this.kind = spec.kind;
       this.side = side;
       this.angle = angle;
@@ -2883,6 +3289,13 @@ dialog h3{font-size:30px}
     struck: (s, t) => { s.tone(t, 185, 48, .2, .95); s.wind(t, 'lowpass', 2100, 380, .8, .13, .62, .001); s.metal(t, 330, .16, .12); },
     struckBig: (s, t) => { s.tone(t, 150, 34, .34, 1); s.wind(t, 'lowpass', 2700, 260, .8, .24, .85, .001); s.metal(t, 270, .3, .17); },
     fallen: (s, t) => { s.tone(t, 110, 32, .36, 1); s.wind(t, 'lowpass', 900, 200, .7, .3, .6, .002); for (const [d, f] of [[.02, 420], [.1, 560], [.17, 350], [.28, 640], [.41, 480]]) s.metal(t + d, f, .16, .09); },
+    stagger: (s, t) => { s.tone(t, 105, 46, .1, .42); s.wind(t, 'lowpass', 700, 260, .7, .07, .22, .002); s.metal(t + .01, 390, .1, .035); },
+    // Which perk will it be? Two notes in turn, ever slower, in step with the flicker
+    toss: (s, t) => { for (let i = 0, d = 0; i < 9; d += .048 + i++ * .013) { s.metal(t + d, i % 2 ? 620 : 930, .07, .12); s.tone(t + d, i % 2 ? 392 : 587, i % 2 ? 392 : 587, .06, .16, 'triangle'); } },
+    flaming: (s, t) => { s.wind(t, 'bandpass', 240, 1900, .7, .5, .85, .06); s.wind(t + .12, 'lowpass', 1300, 260, .7, .62, .6, .05); s.tone(t, 72, 150, .4, .5); for (let i = 0; i < 6; i++) s.wind(t + .2 + i * .075, 'highpass', 3400, 2600, 1, .02, .2, .001); },
+    concussive: (s, t) => { s.tone(t, 132, 27, .75, 1); s.wind(t, 'lowpass', 1500, 110, .8, .5, .75, .002); s.tone(t + .03, 233, 104, .62, .2, 'triangle'); s.tone(t + .06, 220, 98, .62, .18, 'triangle'); s.metal(t, 180, .5, .13); },
+    burn: (s, t) => { s.wind(t, 'bandpass', 700, 2500, .8, .36, .7, .025); s.tone(t, 170, 62, .2, .5); for (let i = 0; i < 5; i++) s.wind(t + .06 + i * .065, 'highpass', 3800, 2800, 1, .018, .24, .001); },
+    lag: (s, t) => { s.tone(t, 460, 150, .36, .34, 'triangle'); s.tone(t + .05, 430, 135, .36, .28, 'triangle'); s.wind(t, 'lowpass', 900, 200, 2, .3, .45, .02); },
     turn: (s, t) => { s.horn(t, 294, .17, .16); s.horn(t + .16, 440, .34, .18); },
     win: (s, t) => { for (const [d, f, l] of [[0, 392, .15], [.16, 392, .15], [.32, 392, .15], [.48, 523, .5], [.98, 466, .22], [1.2, 523, .22], [1.42, 659, .95]]) { s.horn(t + d, f, l, .17); s.horn(t + d, f * .75, l, .08); } }
   };
@@ -3289,6 +3702,7 @@ dialog h3{font-size:30px}
   const net = new KB.Net(onNet);
   scene.sound = (name, step) => sound.play(name, step);
   dial.onTick = () => sound.play('tick');
+  dial.onLag = () => { sound.play('lag'); scene.reel(); };
 
   let screen = 'title';     // title, lobby, duel
   let game = null;          // { mode, me, m, first, seed, ev, at, s, names, wins, intro }
@@ -3302,6 +3716,16 @@ dialog h3{font-size:30px}
   const strikes = n => (n === 1 ? '1 strike' : n + ' strikes');
   const sum = a => a.reduce((x, y) => x + y, 0);
   const sleep = ms => scene.wait(ms);
+  const FIRE = '#ff7a4a', HURTS = `${Rules.FIRE.damage} damage a turn, for ${Rules.FIRE.turns} turns`;
+  const PERK = {
+    f: { name: 'flaming', head: 'Flaming', text: HURTS, color: FIRE },
+    k: { name: 'concussive', head: 'Concussive', text: 'The shield will stop late', color: '#c194ff' }
+  };
+  // "They’re on fire", "5 are concussive", or nothing
+  function perkOf(auras) {
+    const n = auras.filter(Boolean).length, a = auras.find(Boolean);
+    return a ? `${n === auras.length ? (n === 1 ? 'It’s' : 'They’re') : n === 1 ? 'One is' : n + ' are'} ${a === 'f' ? 'on fire' : 'concussive'}` : '';
+  }
 
   /* ---------- Building blocks ---------- */
 
@@ -3356,9 +3780,13 @@ dialog h3{font-size:30px}
   const nameOf = side => (game && game.names[side]) || (side === 'red' ? 'Red knight' : 'Blue knight');
   const tag = side => (game && game.names[side]) || (side === 'red' ? 'Red' : 'Blue');
 
-  function hud() {
+  // now: the state to show, or as much of it as { hp, fires }
+  function hud(now = game.s) {
     for (const side of SIDES) {
-      const hp = game.s.hp[side], box = $(side);
+      const hp = now.hp[side], box = $(side), fire = box.querySelector('em'), burns = Rules.FIRE.damage * now.fires[side].length;
+      fire.hidden = !burns || !hp;
+      if (burns) fire.querySelector('span').textContent = burns;
+      fire.setAttribute('aria-label', `On fire: ${burns} damage a turn`);
       box.querySelector('b').textContent = tag(side);
       box.querySelector('output').textContent = num(hp);
       box.style.setProperty('--life', hp / Rules.HEALTH);
@@ -3367,7 +3795,7 @@ dialog h3{font-size:30px}
     }
   }
   scene.onHurt = r => {
-    hud();
+    hud(r.before);
     if (r.over) showDial(false);
     if (!r.hurt) return;
     const box = $(r.hurt);
@@ -3378,32 +3806,33 @@ dialog h3{font-size:30px}
 
   // The ribbon that says what the spin was
   let ribbonTimer = 0;
-  function ribbon(head, text, color, big) {
+  function ribbon(head, text, color, big, long) {
     const w = $('word');
     w.className = '';
     void w.offsetWidth;
     w.querySelector('b').textContent = head;
     w.querySelector('span').textContent = text;
     w.style.setProperty('--c', color);
-    w.className = 'show' + (big ? ' big' : '');
+    w.className = 'show' + (big ? ' big' : '') + (long ? ' long' : '');
     clearTimeout(ribbonTimer);
-    ribbonTimer = setTimeout(() => (w.className = ''), 1000);
+    ribbonTimer = setTimeout(() => (w.className = ''), long ? 1800 : 1000);
     say(`${head}. ${text}.`);
   }
-  const word = r => ribbon(KB.NAME[r.letter], {
-    h: '50 damage', c: '75 damage',
+  const word = r => ribbon(KB.NAME[r.letter], r.streak ? '75 damage' + (r.streak > 1 ? `, ${r.streak} in a row` : '') : {
+    h: '50 damage',
     m: r.sent ? strikes(r.sent) + ' sent' : 'Nothing to send',
     b: 'No damage', d: r.damage + ' sent back', s: r.damage + ' damage taken'
-  }[r.letter], KB.FILL[r.letter], r.letter === 'c' || r.letter === 'd');
+  }[r.letter], KB.FILL[r.letter], !!r.streak || r.letter === 'd');
 
   function status() {
     const s = game.s, who = game.mode === 'online' && s.turn !== game.me ? nameOf(s.turn) + ': ' : '';
     if (s.phase === 'defend') {
-      const d = s.incoming[s.at];
-      $('status').textContent = `${who}strike ${s.at + 1} of ${s.incoming.length}, ${d === 75 ? 'a crit for 75' : 'a hit for 50'}`.replace(/^s/, 'S');
+      const d = s.incoming[s.at], a = s.auras.incoming[s.at];
+      $('status').textContent = `${who}strike ${s.at + 1} of ${s.incoming.length}, ${d === 75 ? `a ${a ? PERK[a].name + ' ' : ''}crit${a && who ? '' : ' for 75'}` : 'a hit for 50'}`.replace(/^s/, 'S');
     } else {
-      const n = s.landed.length;
-      $('status').textContent = n ? `${who}${strikes(n)} landed, ${sum(s.landed)} damage` : who ? who + 'attacking' : 'Attack until you miss';
+      const n = s.landed.length, more = Rules.STREAK - s.streak;
+      if (!s.perk && s.streak > 2 && more > 0) $('status').textContent = `${who}${s.streak} crits in a row${who ? '' : `. ${more === 1 ? 'One' : 'Two'} more for a perk!`}`;
+      else $('status').textContent = n ? `${who}${strikes(n)} landed, ${sum(s.landed)} damage` : who ? who + 'attacking' : 'Attack until you miss';
     }
   }
 
@@ -3838,28 +4267,29 @@ dialog h3{font-size:30px}
         game.intro = s.turns;
       }
       const spec = face();
-      $('prompt').textContent = s.phase === 'attack' ? 'Tap to stop the sword' : 'Tap to stop the shield';
+      $('prompt').textContent = s.phase === 'attack' ? 'Tap to stop the sword' : spec.lag ? 'Tap early: your shield stops late' : 'Tap to stop the shield';
       await sleep(dial.show(spec, s.turn) + 40);
       if (!on()) return;
       if (game.mode === 'online' && !net.recent()) net.look().catch(() => {});     // so that the spin itself is saved at once
       const letter = await dial.spin();
       if (!on()) return;
-      await play(letter, true, Rules.mark(dial.angle));
+      await play(Rules.toss(s, letter), true, Rules.mark(dial.angle));
     }
   }
 
   // Gets the scene and the dial ready for the next spin.
   function face() {
-    const s = game.s;
+    const s = game.s, spec = Rules.dial(s, game.seed);
     hideCard();
     showDial(true);
     status();
     scene.pose(s.turn, s.phase === 'attack' ? 'ready' : 'guard', 260);
-    scene.mood(s.turn, s.phase === 'attack' ? 'fierce' : 'calm');
+    scene.mood(s.turn, s.phase === 'attack' ? 'fierce' : spec.lag ? 'dazed' : 'calm');
+    scene.dazed = spec.lag ? s.turn : null;
     scene.turnTo(s.turn, 500);
     const what = s.phase === 'attack' ? 'Stop the sword' : 'Stop the shield';
     $('dial').setAttribute('aria-label', what);
-    return Rules.dial(s, game.seed);
+    return spec;
   }
 
   async function theirSpin(letter, at, left, on) {
@@ -3889,8 +4319,18 @@ dialog h3{font-size:30px}
     else if (letter === 'm') $('status').textContent = r.sent ? strikes(r.sent) + ' sent' : 'Nothing sent';
     const id = run;
     await sleep(110);
+    // Every fire on the knight who is about to attack hurts once
+    const burn = async () => {
+      if (!r.burn) return;
+      ribbon(r.lit ? 'On fire' : 'Burning', `${r.burn.damage} damage`, FIRE, false, true);
+      $('status').textContent = '';
+      await scene.scorch(r.burn, r.lit, s.fires[r.burn.side].length);
+    };
     if (r.phase === 'defend') {
       await scene.defend(r);
+      if (id !== run) return;
+      scene.dazed = null;
+      await burn();
       if (id !== run) return;
       if (r.toAttack) {
         // Same knight, but now with the sword
@@ -3903,9 +4343,16 @@ dialog h3{font-size:30px}
       }
       return;
     }
-    if (letter !== 'm') return scene.strike(r.side, letter === 'c', r.index);
+    if (letter !== 'm') {
+      await scene.strike(r.side, letter !== 'h', r.index, r.perk ? '' : r.aura, r.streak);
+      const p = PERK[r.perk];
+      if (p && id === run) await scene.perk(r.side, r.perk, r.streak, () => ribbon(p.head, p.text, p.color, false, true));
+      return;
+    }
     await scene.whiff(r.side, r.sent);
     if (id !== run) return;
+    await burn();
+    if (id !== run || s.phase === 'over') return;
     scene.turnTo(s.turn);
     hud();
     await sleep(420);
@@ -3918,9 +4365,16 @@ dialog h3{font-size:30px}
     hud();
     scene.turnTo(s.turn);
     if (s.phase === 'defend') scene.pose(s.turn, 'guard', 360);
-    let head = online ? 'Your turn' : `${me}, your turn`, text, go = 'Draw your sword';
+    let head = online ? 'Your turn' : `${me}, your turn`, text, more = '', go = 'Draw your sword';
+    const burns = s.fires[s.turn].length;
     if (s.phase === 'defend') {
-      const left = s.incoming.slice(s.at);
+      const left = s.incoming.slice(s.at), auras = s.auras.incoming.slice(s.at), lit = s.auras.incoming.includes('f');
+      more = perkOf(auras);
+      if (more) more += auras.includes('k') ? ': your shield stops late, so tap early. ' : '. ';
+      // What the fire will do at the end of this defence, with the new one counted in
+      const hurts = Rules.FIRE.damage * Math.min(Rules.FIRE.most, burns + lit);
+      if (lit) more += burns ? `After this defence you burn for ${hurts}.` : `After this defence you burn: ${HURTS}.`;
+      else if (burns) more += `You’re burning: ${hurts} damage after this defence.`;
       text = `${foe} sent ${strikes(left.length)}, worth ${num(sum(left))}. Block ${left.length === 1 ? 'it' : 'them'}, then strike back.`;
       go = 'Raise your shield';
     } else if (s.landed.length) {
@@ -3930,14 +4384,15 @@ dialog h3{font-size:30px}
       text = 'Tap to stop the sword on green. You keep striking until you miss.';
     } else if (game.ev.endsWith('m')) text = `${foe} missed the first spin, so there is nothing to defend.`;
     else text = 'Your defence is done. Now strike back.';
+    if (s.phase === 'attack' && burns) more = `You’re burning: ${Rules.FIRE.damage * burns} damage again next turn.`;
     return new Promise(done => {
       const b = button(go, 'gold', () => {
         sound.play(s.phase === 'defend' ? 'turn' : 'draw');
         done();
         setTimeout(() => $('dial').focus({ preventScroll: true }), 60);
       });
-      card(el('h2', { textContent: head }), el('p', { textContent: text }), b).dataset.kind = 'intro';
-      say(head + '. ' + text);
+      card(el('h2', { textContent: head }), el('p', { textContent: text }), more && el('p', { className: 'small', textContent: more }), b).dataset.kind = 'intro';
+      say(head + '. ' + text + ' ' + more);
     });
   }
 
@@ -3946,7 +4401,7 @@ dialog h3{font-size:30px}
     const s = game.s, d = net.data, foe = nameOf(s.turn), out = s.phase === 'defend' ? s.incoming.slice(s.at) : [];
     hud();
     let head = `${foe}’s turn`, text, act, hint = '';
-    const sent = !s.count ? '' : out.length ? `You sent ${strikes(out.length)}, worth ${num(sum(out))}. `
+    const sent = !s.count ? '' : out.length ? `You sent ${strikes(out.length)}, worth ${num(sum(out))}. ${perkOf(s.auras.incoming.slice(s.at)).replace(/.$/, '$&. ')}`
       : s.phase === 'attack' && !s.landed.length && game.ev.endsWith('m') ? 'You missed the first spin, so nothing was sent. ' : '';
     const keep = s.turns ? 'Your turn is saved' : 'Your knight is saved';
     if (!game.me) {
@@ -3998,14 +4453,15 @@ dialog h3{font-size:30px}
     });
     card(
       el('h2', { className: 'huge', textContent: mine ? 'You win' : `${nameOf(win)} wins` }),
-      el('p', { textContent: `${num(s.hp[win])} health left after ${s.turns + 1} turns.` }),
+      el('p', { textContent: `${s.burnt ? `The fire finished ${nameOf(lose)}. ` : ''}${num(s.hp[win])} health left after ${s.turns + 1} turns.` }),
       total > 1 && el('p', { className: 'small', textContent: `Duels won: ${nameOf('red')} ${wins.red}, ${nameOf('blue')} ${wins.blue}` }),
       (!online || game.me) && again,
       // Only online: on one screen, everyone has just seen it
       online && button('Watch the last turn', '', () => {
         sound.play('tap');
-        // Goes back to where that turn began. The loop then shows every spin saved after it
-        const from = game.ev.lastIndexOf('m') + 1;
+        // Goes back to where that turn began. The loop then shows every spin saved after it.
+        // The very last spin doesn't mark it: when fire ends a duel, that can be a miss
+        const from = game.ev.lastIndexOf('m', game.ev.length - 2) + 1;
         begin({ ...game, ev: game.ev.slice(0, from), at: game.at.slice(0, from) });
       }),
       button('Title screen', 'plain', title)
@@ -4119,24 +4575,30 @@ dialog h3{font-size:30px}
   });
   addEventListener('contextmenu', e => e.target.closest('#dial, #arena') && e.preventDefault());
 
-  // Days may have passed since this page was last looked at
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && net.live) onNet(); });
+  // Closing or leaving the page while a shield still runs on doesn't undo the tap
+  addEventListener('pagehide', () => dial.hurry());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) dial.hurry();
+    else if (net.live) onNet();          // days may have passed since this page was last looked at
+  });
 
   /* ---------- Size, fonts, clock ---------- */
 
   let size = '';
   function layout() {
-    const W = root.clientWidth, H = root.clientHeight;
+    // The game's own frame, not the window. In the Claude app the window is taller than the part that shows,
+    // since its top lies under the app's bar. There, the health bars also keep clear of the blur below that bar.
+    const { clientWidth: W, clientHeight: H } = $('game'), top = root.clientHeight - H > 8 ? 20 : 0;
     if (W < 40 || H < 40) return;
     // An on-screen keyboard shrinks the page: leave the arena alone
     if (size && document.activeElement && document.activeElement.id === 'knight-name' && +size.split('x')[0] === W) return;
-    if (size === W + 'x' + H) return;
-    size = W + 'x' + H;
+    if (size === W + 'x' + H + 'x' + top) return;
+    size = W + 'x' + H + 'x' + top;
     const px = window.devicePixelRatio || 1;
-    const L = scene.layout(W, H, Math.min(px, 3, Math.sqrt(3.4e6 / (W * H))), Math.min(px, 2, Math.sqrt(4.2e6 / (W * H))));
+    const L = scene.layout(W, H, Math.min(px, 3, Math.sqrt(3.4e6 / (W * H))), Math.min(px, 2, Math.sqrt(4.2e6 / (W * H))), top);
     scene.stand();
     dial.size(L.dial.r * 2, Math.min(px, 3));
-    for (const [k, v] of Object.entries({ '--dx': L.dial.x, '--dy': L.dial.y, '--dr': L.dial.r, '--ground': L.ground })) root.style.setProperty(k, v.toFixed(1) + 'px');
+    for (const [k, v] of Object.entries({ '--dx': L.dial.x, '--dy': L.dial.y, '--dr': L.dial.r, '--ground': L.ground, '--top': top })) root.style.setProperty(k, v.toFixed(1) + 'px');
     root.classList.toggle('wide', L.wide);
     fitTitle();
   }
@@ -4154,10 +4616,13 @@ dialog h3{font-size:30px}
     $('title').lastElementChild.hidden = !line;
   }
   let settling = 0;
-  addEventListener('resize', () => {
+  const settle = () => {
     clearTimeout(settling);
     settling = setTimeout(layout, 120);
-  });
+  };
+  addEventListener('resize', settle);
+  // The frame can change without the window doing so, as when the app's bars slide in
+  if (window.ResizeObserver) new ResizeObserver(settle).observe($('game'));
 
   function pictures() {
     const s = Rules.start('red'), px = Math.min(window.devicePixelRatio || 1, 3);
@@ -4169,6 +4634,7 @@ dialog h3{font-size:30px}
       d.size(168, px);
       d.still(spec, side, angle);
     }
+    scene.swatch($('pic-perks'), 168, 150, px);
   }
 
   let last = performance.now();
